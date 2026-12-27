@@ -1,0 +1,108 @@
+1 + 2 * 3
+@@
+a < b == c > d
+@@
+a || b && c
+@@
+b && !a
+@@
+a.b[0](1).c
+@@
+i++ + --j
+@@
+2 ** 3 ** 2
+@@
+8 / 4 / 2
+@@
+10 - 4 - 3
+@@
+a ? b : c ? d : e
+@@
+a = b = c
+@@
+a += b *= 2
+@@
+x = a || b ? 1 : 2
+@@
+a ?? b
+@@
+a instanceof B && k in o
+@@
+a | b ^ c & d
+@@
+a << 1 >> 2 >>> 3
+@@
+a ||= b; a &&= c; a ??= d; a **= 2; a <<= 1; a >>>= 2; a |= 1; a ^= 1; a &= 1; a %= 2
+@@
+new Foo(1).bar
+@@
+new a.b.C
+@@
+new (getClass())()
+@@
+throw new Error("x")
+@@
+function* g() { yield 1; yield* other(); const x = yield; }
+@@
+async function f() { await g(); for await (const x of y) {} }
+@@
+await foo()
+@@
+yield 1
+@@
+(function(){})()
+@@
+!function(){}()
+@@
+(async () => { await f() })()
+@@
+const h = f => g => (...a) => f(g(...a))
+@@
+const anon = function () { return 1 }
+@@
+const asyncAnon = async function () {}
+@@
+async function* ag() { yield await x }
+@@
+{ let a = 1; { let b = 2 } }
+@@
+if (a) b(); else if (c) d(); else e()
+@@
+while (x) { x-- }
+@@
+do { x++ } while (x < 5)
+@@
+for (let i = 0; i < 3; i++) {}
+@@
+for (const k in o) {}
+@@
+for (const v of arr) {}
+@@
+switch (a) { case 1: f(); break; default: g() }
+@@
+try { f() } catch (e) { g() } finally { h() }
+@@
+outer: for (;;) { break outer }
+@@
+let a = 1
+let b = 2
+@@
+let a = 1; let b = 2;
+@@
+let a = 1 let b = 2
+@@
+5 = x
+@@
+let 5 = x
+@@
+a + b = 3
+@@
+if (x) }{
+@@
+x ) if } {
+@@
+-a ** 2
+@@
+a ?? b || c
+@@
+5++

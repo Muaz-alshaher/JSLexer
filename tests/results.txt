@@ -1,0 +1,80 @@
+'1 + 2 * 3'                                                              => (1 + (2 * 3))
+'(1 + 2) * 3'                                                            => ((( (1 + 2) )) * 3)
+'a.b[0](1).c'                                                            => ((((a . b) [ 0 ]) arguments[( argument[1] )]) . c)
+'i++ + ++j'                                                              => ((i ++) + (++ j))
+'b && !a'                                                                => (b && (! a))
+'-a ** 2'                                                                => ((- a) ** 2)
+'2 ** -1'                                                                => (2 ** (- 1))
+'2 ** 3 ** 2'                                                            => (2 ** (3 ** 2))
+'8 / 4 / 2'                                                              => ((8 / 4) / 2)
+'10 - 4 - 3'                                                             => ((10 - 4) - 3)
+'a < b == c > d'                                                         => ((a < b) == (c > d))
+'a == b == c'                                                            => ((a == b) == c)
+'a && b && c'                                                            => ((a && b) && c)
+'a || b && c'                                                            => (a || (b && c))
+'a ?? b'                                                                 => (a ?? b)
+'a ? b : c ? d : e'                                                      => (a ? b : ternaryElse[(c ? d : ternaryElse[e])])
+'a = b = c'                                                              => (a = (b = c))
+'a += b -= 3'                                                            => (a += (b -= 3))
+'x = a || b ? 1 : 2'                                                     => (x = ((a || b) ? 1 : ternaryElse[2]))
+'typeof a + 1'                                                           => ((typeof a) + 1)
+'typeof typeof a'                                                        => (typeof (typeof a))
+'a ? b = 1 : c = 2'                                                      => (a ? (b = 1) : ternaryElse[(c = 2)])
+'a + b * c ** d ** e - f'                                                => ((a + (b * (c ** (d ** e)))) - f)
+'a | b & c ^ d'                                                          => (a | ((b & c) ^ d))
+'new Foo(1).bar'                                                         => ((new newTarget[Foo] arguments[( argument[1] )]) . bar)
+'new a.b.C'                                                              => (new newTarget[a . b . C])
+'a?.b?.[0]?.(1)'                                                         => (((a ?. b) ?. [ 0 ]) ?. arguments[( argument[1] )])
+'x = 5 = 3'                                                              => ERROR: Syntax error at 1:6 - invalid assignment target: the left side of '=' must be a variable or a property (a, a.b, a[i]), not a literal or an expression
+'1 + * 2'                                                                => ERROR: Syntax error at 1:4 - unexpected '*', expected an expression or a statement
+'a ? b'                                                                  => ERROR: Syntax error at 1:5 - unexpected end of file - something is not closed or not finished (a missing '}', ')', ']' or an incomplete statement)
+'(a, b)'                                                                 => (( (a , b) ))
+'if (a) if (b) x(); else y();'                                           => ifStatement[if ( a ) ifStatement[if ( b ) (x arguments[( )]) else (y arguments[( )])]]
+'(function(){ return 1 })()'                                             => ((( functionExpression[function ( ) block[{ jumpStatement[return 1 ] }]] )) arguments[( )])
+'(() => {})()'                                                           => ((( arrowFunction[( ) => block[{ }]] )) arguments[( )])
+'(async () => { await f(); })()'                                         => ((( arrowFunction[async ( ) => block[{ (await (f arguments[( )])) }]] )) arguments[( )])
+'(async function(){})()'                                                 => ((( functionExpression[async function ( ) block[{ }]] )) arguments[( )])
+'!function(){}()'                                                        => (! (functionExpression[function ( ) block[{ }]] arguments[( )]))
+'function* g(){ yield 1; yield* h(); const x = yield; }'                 => functionDeclaration[function * g ( ) block[{ (yield 1) (yield * (h arguments[( )])) variableDeclaration[const constDeclarator[x = yield]] }]]
+'async function f(){ for await (const x of y) {} }'                      => functionDeclaration[async function f ( ) block[{ loopStatement[for await ( forTarget[const x] of[of] y ) block[{ }]] }]]
+'const f = async x => x * 2'                                             => variableDeclaration[const constDeclarator[f = arrowFunction[async x => (x * 2)]]]
+'const add = a => b => c => a + b + c'                                   => variableDeclaration[const constDeclarator[add = arrowFunction[a => arrowFunction[b => arrowFunction[c => ((a + b) + c)]]]]]
+'arr.map(x => x * 2).filter(Boolean).reduce((a, b) => a + b, 0)'         => ((((((arr . map) arguments[( argument[arrowFunction[x => (x * 2)]] )]) . filter) arguments[( argument[Boolean] )]) . reduce) arguments[( argument[arrowFunction[( parameters[parameter[a] , parameter[b]] ) => (a + b)]] , argument[0] )])
+'const {a, b: [c], ...rest} = obj'                                       => variableDeclaration[const constDeclarator[pattern[objectLiteral[{ property[a] , property[propertyKey[b] : arrayLiteral[[ argument[c] ]]] , property[... rest] }]] = obj]]
+'const [x, , y = 3, ...z] = arr'                                         => variableDeclaration[const constDeclarator[pattern[arrayLiteral[[ argument[x] , , argument[(y = 3)] , argument[... z] ]]] = arr]]
+'let a = 1\nlet b = 2'                                                   => variableDeclaration[let declarator[a = 1]] variableDeclaration[let declarator[b = 2]]
+'let a = 1 let b = 2'                                                    => ERROR: Syntax error at 1:10 - unexpected 'let' - the statement/expression here is not valid (expected an expression or a statement)
+'return'                                                                 => jumpStatement[return ]
+'x\n++\ny'                                                               => x (++ y)
+'a = b\n(c)'                                                             => (a = (b arguments[( argument[c] )]))
+"var o = { a, b: 1, [k]: 2, get g() { return 1 }, set g(v) {}, async m   => variableDeclaration[var declarator[o = objectLiteral[{ property[a] , property[propertyKey[b] : 1] , property[propertyKey[[ k ]] : 2] , property[accessor[get] propertyKey[g] ( ) block[{ jumpStatement[return 1 ] }]] , property[accessor[set] propertyKey[g] ( parameters[parameter[v]] ) block[{ }]] , property[async propertyKey[m] ( ) block[{ }]] , property[* propertyKey[gen] ( ) block[{ }]] , property[... s] , property[propertyKey['q'] : 3] , property[propertyKey[4] : 5] }]]]
+'{ a: 1 }'                                                               => block[{ labelledStatement[a : 1] }]
+'label: for (;;) { break label; continue label }'                        => labelledStatement[label : loopStatement[for ( ; ; ) block[{ jumpStatement[break label ] jumpStatement[continue label ] }]]]
+'for (let i = 0, j = 9; i < j; i++, j--) {}'                             => loopStatement[for ( forInit[variableDeclaration[let declarator[i = 0] , declarator[j = 9]]] ; (i < j) ; ((i ++) , (j --)) ) block[{ }]]
+'for (const k in o) {}'                                                  => loopStatement[for ( forTarget[const k] in o ) block[{ }]]
+'for (const [k, v] of Object.entries(o)) {}'                             => loopStatement[for ( forTarget[const pattern[arrayLiteral[[ argument[k] , argument[v] ]]]] of[of] ((Object . entries) arguments[( argument[o] )]) ) block[{ }]]
+'for (;;) {}'                                                            => loopStatement[for ( ; ; ) block[{ }]]
+'do x++; while (x < 5)'                                                  => loopStatement[do (x ++) while ( (x < 5) )]
+'switch (a) { case 1: case 2: f(); break; default: g() }'                => switchStatement[switch ( a ) { caseClause[case 1 :] caseClause[case 2 : (f arguments[( )]) jumpStatement[break ]] defaultClause[default : (g arguments[( )])] }]
+'switch (a) { default: 1; default: 2 }'                                  => ERROR: Syntax error at 1:25 - unexpected 'default', expected 'case' or '}'
+'try { f() } catch { g() } finally { h() }'                              => tryStatement[try block[{ (f arguments[( )]) }] catchClause[catch block[{ (g arguments[( )]) }]] finallyClause[finally block[{ (h arguments[( )]) }]]]
+'try { f() }'                                                            => ERROR: Syntax error at 1:11 - unexpected end of file - something is not closed or not finished (a missing '}', ')', ']' or an incomplete statement)
+'try { f() } catch (e) { }'                                              => tryStatement[try block[{ (f arguments[( )]) }] catchClause[catch ( e ) block[{ }]]]
+'const x;'                                                               => ERROR: Syntax error at 1:7 - unexpected ';', expected '='
+'if (x { }'                                                              => ERROR: Syntax error at 1:6 - unexpected '{' - the statement/expression here is not valid (expected ',' or ')')
+'function (a) {}'                                                        => ERROR: Syntax error at 1:0 - unexpected 'function' - the statement/expression here is not valid (expected an expression or a statement)
+'var t = `a ${ b + `c ${d}` } e`'                                        => variableDeclaration[var declarator[t = templateLiteral[`a_${ (b + templateLiteral[`c_${ d }`]) }_e`]]]
+'var r = a / b / c; var q = /x+/g.test(s)'                               => variableDeclaration[var declarator[r = ((a / b) / c)]] variableDeclaration[var declarator[q = ((/x+/g . test) arguments[( argument[s] )])]]
+'tag`hello ${w}`'                                                        => (tag templateLiteral[`hello_${ w }`])
+'a ?? b || c'                                                            => (a ?? (b || c))
+'x = y ? (z) => 1 : 2'                                                   => (x = (y ? arrowFunction[( parameters[parameter[z]] ) => 1] : ternaryElse[2]))
+'function f(a, b = 2, ...rest) {}'                                       => functionDeclaration[function f ( parameters[parameter[a] , parameter[b = 2] , restParameter[... rest]] ) block[{ }]]
+'function f(...a, b) {}'                                                 => ERROR: Syntax error at 1:15 - unexpected ',' - the statement/expression here is not valid (expected an expression or a statement)
+'new Date()'                                                             => (new newTarget[Date] arguments[( )])
+'new (getClass())()'                                                     => (new newTarget[(( (getClass arguments[( )]) ))] arguments[( )])
+'delete a.b, void 0'                                                     => ((delete (a . b)) , (void 0))
+'throw new Error("x")'                                                   => jumpStatement[throw (new newTarget[Error] arguments[( argument["x"] )]) ]
+'if (a) {'                                                               => ERROR: Syntax error at 1:8 - unexpected end of file - something is not closed or not finished (a missing '}', ')', ']' or an incomplete statement)
+'}'                                                                      => ERROR: Syntax error at 1:0 - unexpected '}', expected an expression or a statement
+'let let = 1'                                                            => ERROR: Syntax error at 1:4 - unexpected 'let', expected '[' or '{' or an identifier
+'x = {'                                                                  => ERROR: Syntax error at 1:5 - unexpected end of file - something is not closed or not finished (a missing '}', ')', ']' or an incomplete statement)

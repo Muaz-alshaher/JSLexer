@@ -1,0 +1,17 @@
+var s = 5;
+var t = "abc
+var u = 1;
+var a = 0x;
+var b = 123abc;
+var c = 1__0;
+var d = 1_;
+var e = 0b12;
+var f = 017 + 08;
+var g = 1.5n;
+var h = `x ${ {a:1}.a } y`;
+var r = /ab+c/gi.test(x) / 2;
+var p = #priv;
+var q = a ?? b;
+var u = "bad \xZZ \u12";
+var w = @;
+var z = "abc\
