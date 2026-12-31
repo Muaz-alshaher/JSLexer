@@ -34,7 +34,7 @@ public class ParserMain {
         }
 
         tokens.seek(0);
-        ParseTree tree = parser.program();
+        ParseTree tree = parser.prog();
 
         if (errors.messages.isEmpty()) errors.messages.addAll(ExtraChecks.run(tree));
 

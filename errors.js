@@ -1,4 +1,4 @@
-var s = 5;
+var s = 9;
 var t = "abc
 var u = 1;
 var a = 0x;

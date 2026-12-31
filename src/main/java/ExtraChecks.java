@@ -70,11 +70,13 @@ public class ExtraChecks extends JSParserBaseListener {
     }
 
     @Override
-    public void enterThrowStmt(JSParser.ThrowStmtContext ctx) {
-        noNewLine(ctx.THROW().getSymbol(), ctx.expressionSequence().getStart(),
-                "a new line is not allowed between 'throw' and its expression");
+    public void enterThrowStatement(JSParser.ThrowStatementContext ctx) {
+        noNewLine(
+                ctx.THROW().getSymbol(),
+                ctx.expressionSequence().getStart(),
+                "a new line is not allowed between 'throw' and its expression"
+        );
     }
-
     @Override
     public void enterArrowFunction(JSParser.ArrowFunctionContext ctx) {
         int arrow = 0;
@@ -93,8 +95,15 @@ public class ExtraChecks extends JSParserBaseListener {
 
     @Override
     public void enterFunctionDeclaration(JSParser.FunctionDeclarationContext ctx) {
-        if (ctx.ASYNC() != null)
-            noNewLine(ctx.ASYNC().getSymbol(), ctx.FUNCTION().getSymbol(), "a new line is not allowed after 'async'");
+        JSParser.FunctionDeclContext functionCtx = ctx.functionDecl();
+
+        if (functionCtx.ASYNC() != null) {
+            noNewLine(
+                    functionCtx.ASYNC().getSymbol(),
+                    functionCtx.FUNCTION().getSymbol(),
+                    "a new line is not allowed after 'async'"
+            );
+        }
     }
 
     @Override

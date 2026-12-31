@@ -17,22 +17,25 @@ options { tokenVocab = JSLexer; }
     }
 }
 
-program
-    : statement* EOF
+prog
+    : statement* EOF # Program
     ;
 statement
-    : block
-    | functionDeclaration
-    | classDeclaration
-    | variableDeclaration eos
-    | ifStatement
-    | loopStatement
-    | jumpStatement
-    | labelledStatement
-    | switchStatement
-    | tryStatement
-    | {_input.LT(1).getType() != LBRACE && _input.LT(1).getType() != FUNCTION && _input.LT(1).getType() != CLASS}? expressionSequence eos
-    | SEMI
+    : block                                      # BlockStatement
+    | functionDecl                               # FunctionDeclaration
+    | classDecl                                  # ClassDeclaration
+    | variableDecl eos                           # VariableDeclaration
+    | ifStmt                                     # IfStatement
+    | loopStmt                                   # LoopStatement
+    | jumpStatement                              # JumpStmt
+    | labelledStmt                               # LabeledStatement
+    | switchStmt                                 # SwitchStatement
+    | tryStmt                                    # TryStatement
+    | {_input.LT(1).getType() != LBRACE
+       && _input.LT(1).getType() != FUNCTION
+       && _input.LT(1).getType() != CLASS}?
+       expressionSequence eos                    # ExpressionStatement
+    | SEMI                                       # EmptyStatement
     ;
 
 block
@@ -49,11 +52,11 @@ expressionSequence
     : expression (COMMA expression)*
     ;
 
-ifStatement
+ifStmt
     : IF LPAREN expressionSequence RPAREN statement (ELSE statement)?
     ;
 
-variableDeclaration
+variableDecl
     : (VAR | LET) declarator (COMMA declarator)*
     | CONST constDeclarator (COMMA constDeclarator)*
     ;
@@ -73,17 +76,24 @@ pattern
     ;
 
 jumpStatement
-    : RETURN ({!lineBreakBefore()}? expressionSequence)? eos     # returnStmt
-    | BREAK ({!lineBreakBefore()}? IDENTIFIER)? eos              # breakStmt
-    | CONTINUE ({!lineBreakBefore()}? IDENTIFIER)? eos           # continueStmt
-    | THROW expressionSequence eos                               # throwStmt
+    : RETURN ({!lineBreakBefore()}? expressionSequence)? eos
+        # ReturnStatement
+
+    | BREAK ({!lineBreakBefore()}? IDENTIFIER)? eos
+        # BreakStatement
+
+    | CONTINUE ({!lineBreakBefore()}? IDENTIFIER)? eos
+        # ContinueStatement
+
+    | THROW expressionSequence eos
+        # ThrowStatement
     ;
 
-labelledStatement
+labelledStmt
     : IDENTIFIER COLON statement
     ;
 
-switchStatement
+switchStmt
     : SWITCH LPAREN expressionSequence RPAREN LBRACE caseClause* (defaultClause caseClause*)? RBRACE
     ;
 
@@ -95,7 +105,7 @@ defaultClause
     : DEFAULT COLON statement*
     ;
 
-tryStatement
+tryStmt
     : TRY block catchClause finallyClause?
     | TRY block finallyClause
     ;
@@ -108,15 +118,16 @@ finallyClause
     : FINALLY block
     ;
 
-functionDeclaration
-    : ASYNC? FUNCTION MULTIPLY? IDENTIFIER LPAREN parameters? RPAREN block
+functionDecl
+    : ASYNC? FUNCTION MULTIPLY? IDENTIFIER
+      LPAREN parameters? RPAREN block
     ;
 
 functionExpression
     : ASYNC? FUNCTION MULTIPLY? IDENTIFIER? LPAREN parameters? RPAREN block
     ;
 
-classDeclaration
+classDecl
     : CLASS IDENTIFIER (EXTENDS expression)? classBody
     ;
 
@@ -158,16 +169,26 @@ restParameter
     : ELLIPSIS IDENTIFIER
     ;
 
-loopStatement
-    : WHILE LPAREN expressionSequence RPAREN statement                          # whileLoop
-    | DO statement WHILE LPAREN expressionSequence RPAREN SEMI?                 # doWhileLoop
-    | FOR LPAREN forInit? SEMI expressionSequence? SEMI expressionSequence? RPAREN statement  # forLoop
-    | FOR LPAREN forTarget IN expression RPAREN statement               # forInLoop
-    | FOR AWAIT? LPAREN forTarget of expression RPAREN statement        # forOfLoop
+loopStmt
+    : WHILE LPAREN expressionSequence RPAREN statement
+        # WhileStatement
+
+    | DO statement WHILE LPAREN expressionSequence RPAREN SEMI?
+        # DoWhileStatement
+
+    | FOR LPAREN forInit? SEMI expressionSequence?
+      SEMI expressionSequence? RPAREN statement
+        # ForStatement
+
+    | FOR LPAREN forTarget IN expression RPAREN statement
+        # ForInStatement
+
+    | FOR AWAIT? LPAREN forTarget of expression RPAREN statement
+        # ForOfStatement
     ;
 
 forInit
-    : variableDeclaration
+    : variableDecl
     | expressionSequence
     ;
 

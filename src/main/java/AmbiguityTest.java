@@ -91,7 +91,7 @@ public class AmbiguityTest {
             parser.addErrorListener(listener);
             parser.getInterpreter().setPredictionMode(PredictionMode.LL_EXACT_AMBIG_DETECTION);
 
-            ParseTree tree = parser.program();
+            ParseTree tree = parser.prog();
             boolean passed = listener.ambiguities() == 0 && listener.syntaxErrors() == 0
                     && parser.getNumberOfSyntaxErrors() == 0;
             System.out.println("RESULT: " + (passed ? "PASS" : "FAIL"));
