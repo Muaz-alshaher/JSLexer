@@ -1,1 +1,3 @@
-let x="hello" ;
+async function hello() {
+    return "Hello";
+}

@@ -40,133 +40,184 @@ statement
 
 block
     : LBRACE statement* RBRACE
+      # BlockStatementNode
     ;
 eos
     : SEMI
+      # ExplicitSemicolon
+
     | {_input.LT(1).getType() == RBRACE}?
+      # ImplicitBeforeRightBrace
+
     | {_input.LT(1).getType() == EOF}?
+      # ImplicitAtEOF
+
     | {lineBreakBefore()}?
+      # ImplicitAfterLineBreak
     ;
 
 expressionSequence
     : expression (COMMA expression)*
+      # ExpressionSequenceNode
     ;
-
 ifStmt
     : IF LPAREN expressionSequence RPAREN statement (ELSE statement)?
+      # IfStatementNode
     ;
 
 variableDecl
     : (VAR | LET) declarator (COMMA declarator)*
-    | CONST constDeclarator (COMMA constDeclarator)*
-    ;
+      # VariableDeclarationNormal
 
+    | CONST constDeclarator (COMMA constDeclarator)*
+      # VariableDeclarationConst
+    ;
 declarator
     : IDENTIFIER (ASSIGN expression)?
+      # VariableDeclarator
+
     | pattern ASSIGN expression
+      # DestructuringDeclarator
     ;
 
 constDeclarator
     : (IDENTIFIER | pattern) ASSIGN expression
+      # ConstDeclaratorNode
     ;
 
 pattern
     : arrayLiteral
-    | objectLiteral
-    ;
+      # ArrayPattern
 
+    | objectLiteral
+      # ObjectPattern
+    ;
 jumpStatement
     : RETURN ({!lineBreakBefore()}? expressionSequence)? eos
-        # ReturnStatement
+      # ReturnStatement
 
     | BREAK ({!lineBreakBefore()}? IDENTIFIER)? eos
-        # BreakStatement
+      # BreakStatement
 
     | CONTINUE ({!lineBreakBefore()}? IDENTIFIER)? eos
-        # ContinueStatement
+      # ContinueStatement
 
     | THROW expressionSequence eos
-        # ThrowStatement
+      # ThrowStatement
     ;
 
 labelledStmt
     : IDENTIFIER COLON statement
+      # LabeledStatementNode
     ;
 
 switchStmt
-    : SWITCH LPAREN expressionSequence RPAREN LBRACE caseClause* (defaultClause caseClause*)? RBRACE
+    : SWITCH LPAREN expressionSequence RPAREN
+      LBRACE caseClause* (defaultClause caseClause*)? RBRACE
+      # SwitchStatementNode
     ;
 
 caseClause
     : CASE expressionSequence COLON statement*
+      # SwitchCase
     ;
 
 defaultClause
     : DEFAULT COLON statement*
+      # DefaultSwitchCase
     ;
 
 tryStmt
     : TRY block catchClause finallyClause?
+      # TryStatementWithCatch
+
     | TRY block finallyClause
+      # TryStatementWithoutCatch
     ;
 
 catchClause
     : CATCH (LPAREN IDENTIFIER RPAREN)? block
+      # CatchClauseNode
     ;
 
 finallyClause
     : FINALLY block
+      # FinallyClauseNode
     ;
 
 functionDecl
     : ASYNC? FUNCTION MULTIPLY? IDENTIFIER
       LPAREN parameters? RPAREN block
+      # FunctionDeclarationNode
     ;
 
 functionExpression
-    : ASYNC? FUNCTION MULTIPLY? IDENTIFIER? LPAREN parameters? RPAREN block
+    : ASYNC? FUNCTION MULTIPLY? IDENTIFIER?
+      LPAREN parameters? RPAREN block
+      # FunctionExpressionNode
     ;
 
 classDecl
     : CLASS IDENTIFIER (EXTENDS expression)? classBody
+      # ClassDeclarationNode
     ;
 
 classExpression
     : CLASS IDENTIFIER? (EXTENDS expression)? classBody
+      # ClassExpressionNode
     ;
 
 classBody
     : LBRACE classMember* RBRACE
+      # ClassBodyNode
     ;
-
 classMember
-    : STATIC? accessor classKey LPAREN parameters? RPAREN block          # classAccessor
-    | STATIC? ASYNC? MULTIPLY? classKey LPAREN parameters? RPAREN block  # classMethod
-    | STATIC? classKey (ASSIGN expression)? eos                          # classField
-    | STATIC block                                                       # staticBlock
-    | SEMI                                                               # classEmpty
+    : STATIC? accessor classKey LPAREN parameters? RPAREN block
+      # classAccessor
+
+    | STATIC? ASYNC? MULTIPLY? classKey LPAREN parameters? RPAREN block
+      # classMethod
+
+    | STATIC? classKey (ASSIGN expression)? eos
+      # classField
+
+    | STATIC block
+      # staticBlock
+
+    | SEMI
+      # classEmpty
     ;
 
 classKey
     : propertyKey
+      # ClassPropertyKey
+
     | PRIVATE_IDENTIFIER
+      # PrivateClassPropertyKey
     ;
 
 arrowFunction
-    : ASYNC? (IDENTIFIER | LPAREN parameters? RPAREN) ARROW (block | expression)
+    : ASYNC? (IDENTIFIER | LPAREN parameters? RPAREN)
+      ARROW (block | expression)
+      # ArrowFunctionNode
     ;
 
 parameters
     : parameter (COMMA parameter)* (COMMA restParameter | COMMA)?
+      # ParameterList
+
     | restParameter
+      # RestParameterList
     ;
 
 parameter
     : (IDENTIFIER | pattern) (ASSIGN expression)?
+      # ParameterNode
     ;
 
 restParameter
     : ELLIPSIS IDENTIFIER
+      # RestParameterEntry
     ;
 
 loopStmt
@@ -189,107 +240,215 @@ loopStmt
 
 forInit
     : variableDecl
+      # VariableForInit
+
     | expressionSequence
+      # ExpressionForInit
     ;
 
 forTarget
     : (VAR | LET | CONST) (IDENTIFIER | pattern)
+      # DeclarationForTarget
+
     | IDENTIFIER
+      # IdentifierForTarget
     ;
 
 of
-    : {_input.LT(1).getText().equals("of")}? IDENTIFIER
+    : {_input.LT(1).getText().equals("of")}?
+      IDENTIFIER
+      # OfKeyword
     ;
 expression
-    : expression DOT propertyName                    # memberAccess
-    | expression LBRACK expression RBRACK            # indexAccess
-    | expression OPTIONAL_CHAINING propertyName      # optionalMember
-    | expression OPTIONAL_CHAINING LBRACK expression RBRACK  # optionalIndex
-    | expression OPTIONAL_CHAINING arguments         # optionalCall
-    | NEW newTarget arguments?                       # newExpr
-    | expression arguments                           # call
-    | expression templateLiteral                     # taggedTemplate
-    | expression {!lineBreakBefore()}? (INCREMENT | DECREMENT)  # postfix
-    | (INCREMENT | DECREMENT | PLUS | MINUS | LOGICAL_NOT | BITWISE_NOT
-      | TYPEOF | VOID | DELETE | AWAIT) expression   # unary
-    | <assoc=right> expression POWER expression      # power
-    | expression (MULTIPLY | DIVIDE | MODULO) expression  # multiplicative
-    | expression (PLUS | MINUS) expression           # additive
-    | expression (LSHIFT | RSHIFT | URSHIFT) expression   # shift
+    : expression DOT propertyName
+      # MemberAccess
+
+    | expression LBRACK expression RBRACK
+      # IndexAccess
+
+    | expression OPTIONAL_CHAINING propertyName
+      # OptionalMember
+
+    | expression OPTIONAL_CHAINING LBRACK expression RBRACK
+      # OptionalIndex
+
+    | expression OPTIONAL_CHAINING arguments
+      # OptionalCall
+
+    | NEW newTarget arguments?
+      # NewExpression
+
+    | expression arguments
+      # CallExpression
+
+    | expression templateLiteral
+      # TaggedTemplateExpression
+
+    | expression {!lineBreakBefore()}? (INCREMENT | DECREMENT)
+      # UpdateExpression
+
+    | (INCREMENT | DECREMENT | PLUS | MINUS | LOGICAL_NOT
+      | BITWISE_NOT | TYPEOF | VOID | DELETE | AWAIT) expression
+      # UnaryExpressionNode
+
+    | <assoc=right> expression POWER expression
+      # PowerExpression
+
+    | expression (MULTIPLY | DIVIDE | MODULO) expression
+      # MultiplicativeExpression
+
+    | expression (PLUS | MINUS) expression
+      # AdditiveExpression
+
+    | expression (LSHIFT | RSHIFT | URSHIFT) expression
+      # ShiftExpression
+
     | expression (LESS | GREATER | LESS_EQUAL | GREATER_EQUAL
-      | INSTANCEOF | IN) expression                  # relational
-    | expression (EQUAL | NOT_EQUAL | STRICT_EQUAL | STRICT_NOT_EQUAL) expression  # equality
-    | expression BITWISE_AND expression              # bitAnd
-    | expression BITWISE_XOR expression              # bitXor
-    | expression BITWISE_OR expression               # bitOr
-    | expression LOGICAL_AND expression              # logicalAnd
-    | expression LOGICAL_OR expression               # logicalOr
-    | expression NULLISH expression                  # nullish
-    | <assoc=right> expression QUESTION expression COLON ternaryElse  # ternary
+      | INSTANCEOF | IN) expression
+      # RelationalExpression
+
+    | expression (EQUAL | NOT_EQUAL | STRICT_EQUAL | STRICT_NOT_EQUAL) expression
+      # EqualityExpression
+
+    | expression BITWISE_AND expression
+      # BitwiseAndExpression
+
+    | expression BITWISE_XOR expression
+      # BitwiseXorExpression
+
+    | expression BITWISE_OR expression
+      # BitwiseOrExpression
+
+    | expression LOGICAL_AND expression
+      # LogicalAndExpression
+
+    | expression LOGICAL_OR expression
+      # LogicalOrExpression
+
+    | expression NULLISH expression
+      # NullishExpression
+
+    | <assoc=right> expression QUESTION expression COLON ternaryElse
+      # ConditionalExpression
+
     | <assoc=right> expression
-      ( ASSIGN | PLUS_ASSIGN | MINUS_ASSIGN | MULTIPLY_ASSIGN | DIVIDE_ASSIGN
-      | MODULO_ASSIGN | POWER_ASSIGN | LSHIFT_ASSIGN | RSHIFT_ASSIGN | URSHIFT_ASSIGN
-      | BITAND_ASSIGN | BITOR_ASSIGN | BITXOR_ASSIGN | AND_ASSIGN | OR_ASSIGN
-      | NULLISH_ASSIGN ) expression                  # assignment
-    | arrowFunction                                  # arrow
-    | functionExpression                             # functionExpr
-    | classExpression                                # classExpr
-    | YIELD ({!lineBreakBefore()}? MULTIPLY? expression)?  # yield
-    | primary                                        # primaryExpr
+      ( ASSIGN | PLUS_ASSIGN | MINUS_ASSIGN | MULTIPLY_ASSIGN
+      | DIVIDE_ASSIGN | MODULO_ASSIGN | POWER_ASSIGN
+      | LSHIFT_ASSIGN | RSHIFT_ASSIGN | URSHIFT_ASSIGN
+      | BITAND_ASSIGN | BITOR_ASSIGN | BITXOR_ASSIGN
+      | AND_ASSIGN | OR_ASSIGN | NULLISH_ASSIGN ) expression
+      # AssignmentExpressionNode
+
+    | arrowFunction
+      # ArrowExpression
+
+    | functionExpression
+      # FunctionExpressionAlternative
+
+    | classExpression
+      # ClassExpressionAlternative
+
+    | YIELD ({!lineBreakBefore()}? MULTIPLY? expression)?
+      # YieldExpression
+
+    | primary
+      # PrimaryExpression
     ;
 
 ternaryElse
     : expression
+      # TernaryElseExpression
     ;
 
 newTarget
     : primary (DOT propertyName | LBRACK expression RBRACK)*
+      # NewTargetPath
+
     | NEW newTarget arguments?
+      # NestedNewTarget
     ;
 
 arguments
     : LPAREN (argument (COMMA argument)* COMMA?)? RPAREN
+      # ArgumentsList
     ;
 
 argument
     : ELLIPSIS? expression
+      # ArgumentNode
     ;
 
 primary
     : IDENTIFIER
+      # IdentifierPrimary
+
     | THIS
+      # ThisPrimary
+
     | SUPER
+      # SuperPrimary
+
     | literal
+      # LiteralPrimary
+
     | arrayLiteral
+      # ArrayPrimary
+
     | objectLiteral
+      # ObjectPrimary
+
     | LPAREN expressionSequence RPAREN
+      # ParenthesizedExpression
     ;
 
 arrayLiteral
     : LBRACK argument? (COMMA argument?)* RBRACK
+      # ArrayLiteralNode
     ;
 
 objectLiteral
     : LBRACE (property (COMMA property)* COMMA?)? RBRACE
+      # ObjectLiteralNode
     ;
 
 property
-    : propertyKey COLON expression                                       # keyValue
-    | ASYNC? MULTIPLY? propertyKey LPAREN parameters? RPAREN block       # method
-    | accessor propertyKey LPAREN parameters? RPAREN block               # getterSetter
-    | IDENTIFIER (ASSIGN expression)?                                    # shorthand
-    | ELLIPSIS expression                                                # spread
+    : propertyKey COLON expression
+      # KeyValueProperty
+
+    | ASYNC? MULTIPLY? propertyKey LPAREN parameters? RPAREN block
+      # MethodProperty
+
+    | accessor propertyKey LPAREN parameters? RPAREN block
+      # GetterSetterProperty
+
+    | IDENTIFIER (ASSIGN expression)?
+      # ShorthandProperty
+
+    | ELLIPSIS expression
+      # SpreadProperty
     ;
 
 propertyKey
     : propertyName
+      # NamedPropertyKey
+
     | STRING
-    | INTEGER | FLOAT
+      # StringPropertyKey
+
+    | INTEGER
+      # IntegerPropertyKey
+
+    | FLOAT
+      # FloatPropertyKey
+
     | LBRACK expression RBRACK
+      # ComputedPropertyKey
     ;
 
 accessor
-    : {_input.LT(1).getText().equals("get") || _input.LT(1).getText().equals("set")}? IDENTIFIER
+    : {_input.LT(1).getText().equals("get")
+       || _input.LT(1).getText().equals("set")}? IDENTIFIER
+      # AccessorKeyword
     ;
 
 propertyName
@@ -299,14 +458,20 @@ propertyName
     | INSTANCEOF | LET | NEW | RETURN | SUPER | SWITCH | THIS | THROW | TRY
     | TYPEOF | VAR | VOID | WHILE | WITH | YIELD | ASYNC | AWAIT | DEBUGGER
     | ENUM | STATIC | IMPLEMENTS | INTERFACE | PACKAGE | PRIVATE | PROTECTED | PUBLIC
+      # PropertyName
     ;
 
 literal
-    : INTEGER | FLOAT | HEX_NUMBER | OCTAL_NUMBER | BINARY_NUMBER | BIGINT
-    | STRING | BOOLEAN | NULL | REGEX | templateLiteral
+    :( INTEGER | FLOAT | HEX_NUMBER | OCTAL_NUMBER | BINARY_NUMBER | BIGINT
+    | STRING | BOOLEAN | NULL | REGEX | templateLiteral )
+      # LiteralValue
     ;
 
 templateLiteral
     : TEMPLATE_LITERAL
-    | TEMPLATE_HEAD expressionSequence (TEMPLATE_MIDDLE expressionSequence)* TEMPLATE_TAIL
+      # TemplateLiteralSimple
+
+    | TEMPLATE_HEAD expressionSequence
+      (TEMPLATE_MIDDLE expressionSequence)* TEMPLATE_TAIL
+      # TemplateLiteralWithExpressions
     ;
