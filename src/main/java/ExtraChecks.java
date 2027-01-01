@@ -1,3 +1,4 @@
+
 import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.ParseTreeWalker;
@@ -17,87 +18,196 @@ public class ExtraChecks extends JSParserBaseListener {
     }
 
     private void report(Token at, String text) {
-        messages.add("Syntax error at " + at.getLine() + ":" + at.getCharPositionInLine() + " - " + text);
+        messages.add(
+                "Syntax error at " + at.getLine() + ":"
+                        + at.getCharPositionInLine() + " - " + text
+        );
     }
+
+    // -----------------------------------------
+    // 1. Nullish operator validation
+    // -----------------------------------------
+
     @Override
-    public void enterNullish(JSParser.NullishContext ctx) {
+    public void enterNullishExpression(
+            JSParser.NullishExpressionContext ctx) {
+
         for (JSParser.ExpressionContext side : ctx.expression()) {
-            if (side instanceof JSParser.LogicalOrContext || side instanceof JSParser.LogicalAndContext) {
-                report(ctx.NULLISH().getSymbol(),
+
+            if (side instanceof JSParser.LogicalOrExpressionContext
+                    || side instanceof JSParser.LogicalAndExpressionContext) {
+
+                report(
+                        ctx.NULLISH().getSymbol(),
                         "'??' cannot be mixed with '||' or '&&' without parentheses - "
-                                + "use (a ?? b) || c  or  a ?? (b || c)");
+                                + "use (a ?? b) || c or a ?? (b || c)"
+                );
+
                 return;
             }
         }
     }
 
+    // -----------------------------------------
+    // 2. Postfix ++ and --
+    // -----------------------------------------
+
     @Override
-    public void enterPostfix(JSParser.PostfixContext ctx) {
+    public void enterUpdateExpression(
+            JSParser.UpdateExpressionContext ctx) {
+
         if (!isTarget(ctx.expression())) {
-            report(ctx.getStop(), "invalid operand for '" + ctx.getStop().getText()
-                    + "': it must be a variable or a property (a, a.b, a[i]), not a literal or an expression");
+
+            report(
+                    ctx.getStop(),
+                    "invalid operand for '" + ctx.getStop().getText()
+                            + "': it must be a variable or a property "
+                            + "(a, a.b, a[i])"
+            );
         }
     }
 
+    // -----------------------------------------
+    // 3. Prefix ++ and --
+    // -----------------------------------------
+
     @Override
-    public void enterUnary(JSParser.UnaryContext ctx) {
+    public void enterUnaryExpressionNode(
+            JSParser.UnaryExpressionNodeContext ctx) {
+
         int op = ctx.getStart().getType();
-        if ((op == JSParser.INCREMENT || op == JSParser.DECREMENT) && !isTarget(ctx.expression())) {
-            report(ctx.getStart(), "invalid operand for '" + ctx.getStart().getText()
-                    + "': it must be a variable or a property (a, a.b, a[i]), not a literal or an expression");
+
+        if ((op == JSParser.INCREMENT || op == JSParser.DECREMENT)
+                && !isTarget(ctx.expression())) {
+
+            report(
+                    ctx.getStart(),
+                    "invalid operand for '" + ctx.getStart().getText()
+                            + "': it must be a variable or a property "
+                            + "(a, a.b, a[i])"
+            );
         }
     }
 
+    // -----------------------------------------
+    // 4. Assignment validation
+    // -----------------------------------------
+
     @Override
-    public void enterAssignment(JSParser.AssignmentContext ctx) {
+    public void enterAssignmentExpressionNode(
+            JSParser.AssignmentExpressionNodeContext ctx) {
+
         Token op = ((TerminalNode) ctx.getChild(1)).getSymbol();
-        if (!isTarget(ctx.expression(0), op.getType() == JSParser.ASSIGN)) {
-            report(op, "invalid assignment target: the left side of '" + op.getText()
-                    + "' must be a variable or a property (a, a.b, a[i]), not a literal or an expression");
+
+        if (!isTarget(
+                ctx.expression(0),
+                op.getType() == JSParser.ASSIGN)) {
+
+            report(
+                    op,
+                    "invalid assignment target: the left side of '"
+                            + op.getText()
+                            + "' must be a variable or a property "
+                            + "(a, a.b, a[i])"
+            );
         }
     }
 
+    // -----------------------------------------
+    // 5. Exponentiation validation
+    // -----------------------------------------
+
     @Override
-    public void enterPower(JSParser.PowerContext ctx) {
-        if (ctx.expression(0) instanceof JSParser.UnaryContext u) {
-            int op = u.getStart().getType();
+    public void enterPowerExpression(
+            JSParser.PowerExpressionContext ctx) {
+
+        if (ctx.expression(0)
+                instanceof JSParser.UnaryExpressionNodeContext unary) {
+
+            int op = unary.getStart().getType();
+
             if (op != JSParser.INCREMENT && op != JSParser.DECREMENT) {
-                report(ctx.POWER().getSymbol(),
-                        "a unary operator (-, +, !, ~, typeof, ...) cannot come right before '**' - "
-                                + "use parentheses: (-a) ** b  or  -(a ** b)");
+
+                report(
+                        ctx.POWER().getSymbol(),
+                        "a unary operator (-, +, !, ~, typeof, ...) "
+                                + "cannot come right before '**' - "
+                                + "use parentheses: (-a) ** b or -(a ** b)"
+                );
             }
         }
     }
 
+    // -----------------------------------------
+    // 6. Throw statement validation
+    // -----------------------------------------
+
     @Override
-    public void enterThrowStatement(JSParser.ThrowStatementContext ctx) {
+    public void enterThrowStatement(
+            JSParser.ThrowStatementContext ctx) {
+
         noNewLine(
                 ctx.THROW().getSymbol(),
                 ctx.expressionSequence().getStart(),
-                "a new line is not allowed between 'throw' and its expression"
+                "a new line is not allowed between "
+                        + "'throw' and its expression"
         );
     }
+
+    // -----------------------------------------
+    // 7. Arrow function validation
+    // -----------------------------------------
+
     @Override
-    public void enterArrowFunction(JSParser.ArrowFunctionContext ctx) {
+    public void enterArrowFunctionNode(
+            JSParser.ArrowFunctionNodeContext ctx) {
+
         int arrow = 0;
+
         for (int i = 0; i < ctx.getChildCount(); i++) {
-            if (ctx.getChild(i) == ctx.ARROW()) { arrow = i; break; }
+
+            if (ctx.getChild(i) == ctx.ARROW()) {
+                arrow = i;
+                break;
+            }
         }
-        ParseTree before = ctx.getChild(arrow - 1);                       // ")" or the parameter name
-        if (before instanceof TerminalNode t) {
-            noNewLine(t.getSymbol(), ctx.ARROW().getSymbol(), "a new line is not allowed before '=>'");
+
+        ParseTree before = ctx.getChild(arrow - 1);
+
+        if (before instanceof TerminalNode terminal) {
+
+            noNewLine(
+                    terminal.getSymbol(),
+                    ctx.ARROW().getSymbol(),
+                    "a new line is not allowed before '=>'"
+            );
         }
+
         if (ctx.ASYNC() != null) {
-            Token next = ((TerminalNode) ctx.getChild(1)).getSymbol();    // "(" or the parameter name
-            noNewLine(ctx.ASYNC().getSymbol(), next, "a new line is not allowed after 'async'");
+
+            Token next = ((TerminalNode) ctx.getChild(1)).getSymbol();
+
+            noNewLine(
+                    ctx.ASYNC().getSymbol(),
+                    next,
+                    "a new line is not allowed after 'async'"
+            );
         }
     }
 
+    // -----------------------------------------
+    // 8. Function declaration validation
+    // -----------------------------------------
+
     @Override
-    public void enterFunctionDeclaration(JSParser.FunctionDeclarationContext ctx) {
-        JSParser.FunctionDeclContext functionCtx = ctx.functionDecl();
+    public void enterFunctionDeclaration(
+            JSParser.FunctionDeclarationContext ctx) {
+
+        JSParser.FunctionDeclarationNodeContext functionCtx =
+                (JSParser.FunctionDeclarationNodeContext) ctx.functionDecl();
 
         if (functionCtx.ASYNC() != null) {
+
             noNewLine(
                     functionCtx.ASYNC().getSymbol(),
                     functionCtx.FUNCTION().getSymbol(),
@@ -106,29 +216,94 @@ public class ExtraChecks extends JSParserBaseListener {
         }
     }
 
+    // -----------------------------------------
+    // 9. Function expression validation
+    // -----------------------------------------
+
     @Override
-    public void enterFunctionExpression(JSParser.FunctionExpressionContext ctx) {
-        if (ctx.ASYNC() != null)
-            noNewLine(ctx.ASYNC().getSymbol(), ctx.FUNCTION().getSymbol(), "a new line is not allowed after 'async'");
-    }
+    public void enterFunctionExpressionNode(
+            JSParser.FunctionExpressionNodeContext ctx) {
 
-    private void noNewLine(Token prev, Token next, String text) {
-        if (next.getLine() > prev.getLine()) report(next, text);
-    }
+        if (ctx.ASYNC() != null) {
 
-    private static boolean isTarget(ParseTree e) {
-        return isTarget(e, false);
-    }
-
-    private static boolean isTarget(ParseTree e, boolean allowPattern) {
-        if (e instanceof JSParser.MemberAccessContext || e instanceof JSParser.IndexAccessContext) return true;
-        if (e instanceof JSParser.PrimaryExprContext pe) {
-            JSParser.PrimaryContext p = pe.primary();
-            if (p.IDENTIFIER() != null) return true;                      // "this" alone is not a target
-            if (p.arrayLiteral() != null || p.objectLiteral() != null) return allowPattern;
-            if (p.expressionSequence() != null && p.expressionSequence().expression().size() == 1)
-                return isTarget(p.expressionSequence().expression(0), false);
+            noNewLine(
+                    ctx.ASYNC().getSymbol(),
+                    ctx.FUNCTION().getSymbol(),
+                    "a new line is not allowed after 'async'"
+            );
         }
+    }
+
+    // -----------------------------------------
+    // 10. Newline validation
+    // -----------------------------------------
+
+    private void noNewLine(
+            Token prev,
+            Token next,
+            String text) {
+
+        if (next.getLine() > prev.getLine()) {
+            report(next, text);
+        }
+    }
+
+    // -----------------------------------------
+    // 11. Assignment target validation
+    // -----------------------------------------
+
+    private static boolean isTarget(ParseTree tree) {
+        return isTarget(tree, false);
+    }
+
+    private static boolean isTarget(
+            ParseTree tree,
+            boolean allowPattern) {
+
+        // a.b or a[b]
+        if (tree instanceof JSParser.MemberAccessContext
+                || tree instanceof JSParser.IndexAccessContext) {
+
+            return true;
+        }
+
+        // Primary expression
+        if (tree instanceof JSParser.PrimaryExpressionContext pe) {
+
+            JSParser.PrimaryContext primary = pe.primary();
+
+            // Identifier: a
+            if (primary instanceof JSParser.IdentifierPrimaryContext) {
+                return true;
+            }
+
+            // Array/object destructuring assignment
+            if (allowPattern) {
+
+                if (primary instanceof JSParser.ArrayPrimaryContext
+                        || primary instanceof JSParser.ObjectPrimaryContext) {
+
+                    return true;
+                }
+            }
+
+            // Parenthesized expression: (a)
+            if (primary instanceof JSParser.ParenthesizedExpressionContext p) {
+
+                JSParser.ExpressionSequenceNodeContext sequence =
+                        (JSParser.ExpressionSequenceNodeContext)
+                                p.expressionSequence();
+
+                if (sequence.expression().size() == 1) {
+
+                    return isTarget(
+                            sequence.expression(0),
+                            false
+                    );
+                }
+            }
+        }
+
         return false;
     }
 }
