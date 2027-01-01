@@ -1,6 +1,963 @@
+
 import ast.*;
+
 import java.util.ArrayList;
 import java.util.List;
 
 public class ASTBuilderVisitor extends JSParserBaseVisitor<ASTNode> {
+
+    // =====================================================
+    // 1. Program
+    // =====================================================
+
+    @Override
+    public ASTNode visitProgram(JSParser.ProgramContext ctx) {
+
+        List<ASTNode> statements = new ArrayList<>();
+
+        for (JSParser.StatementContext statementCtx : ctx.statement()) {
+            ASTNode statement = visit(statementCtx);
+
+            if (statement != null) {
+                statements.add(statement);
+            }
+        }
+
+        return new Program(statements);
+    }
+
+    // =====================================================
+    // 2. Statements
+    // =====================================================
+
+    @Override
+    public ASTNode visitBlockStatement(JSParser.BlockStatementContext ctx) {
+        return visit(ctx.block());
+    }
+
+    @Override
+    public ASTNode visitBlockStatementNode(
+            JSParser.BlockStatementNodeContext ctx
+    ) {
+
+        List<ASTNode> statements = new ArrayList<>();
+
+        for (JSParser.StatementContext statementCtx : ctx.statement()) {
+            ASTNode statement = visit(statementCtx);
+
+            if (statement != null) {
+                statements.add(statement);
+            }
+        }
+
+        return new BlockStatement(statements);
+    }
+
+    @Override
+    public ASTNode visitExpressionStatement(
+            JSParser.ExpressionStatementContext ctx
+    ) {
+        ASTNode expression = visit(ctx.expressionSequence());
+
+        return new ExpressionStatement(expression);
+    }
+
+    @Override
+    public ASTNode visitEmptyStatement(JSParser.EmptyStatementContext ctx) {
+        return new EmptyStatement();
+    }
+
+    // =====================================================
+    // 3. If Statement
+    // =====================================================
+
+    @Override
+    public ASTNode visitIfStatement(JSParser.IfStatementContext ctx) {
+        return visit(ctx.ifStmt());
+    }
+
+    @Override
+    public ASTNode visitIfStatementNode(
+            JSParser.IfStatementNodeContext ctx
+    ) {
+
+        ASTNode test = visit(ctx.expressionSequence());
+
+        ASTNode consequent = visit(ctx.statement(0));
+
+        ASTNode alternate = null;
+
+        if (ctx.statement().size() > 1) {
+            alternate = visit(ctx.statement(1));
+        }
+
+        return new IfStatement(test, consequent, alternate);
+    }
+
+    // =====================================================
+    // 4. Variable Declarations
+    // =====================================================
+
+    @Override
+    public ASTNode visitVariableDeclaration(
+            JSParser.VariableDeclarationContext ctx
+    ) {
+        return visit(ctx.variableDecl());
+    }
+
+    @Override
+    public ASTNode visitVariableDeclarationNormal(
+            JSParser.VariableDeclarationNormalContext ctx
+    ) {
+
+        List<ASTNode> declarations = new ArrayList<>();
+
+        for (JSParser.DeclaratorContext declaratorCtx : ctx.declarator()) {
+            ASTNode declaration = visit(declaratorCtx);
+
+            if (declaration != null) {
+                declarations.add(declaration);
+            }
+        }
+
+        String kind;
+
+        if (ctx.VAR() != null) {
+            kind = "var";
+        } else {
+            kind = "let";
+        }
+
+        return new VariableDeclaration(kind, declarations);
+    }
+
+    @Override
+    public ASTNode visitVariableDeclarationConst(
+            JSParser.VariableDeclarationConstContext ctx
+    ) {
+
+        List<ASTNode> declarations = new ArrayList<>();
+
+        for (JSParser.ConstDeclaratorContext declaratorCtx
+                : ctx.constDeclarator()) {
+
+            ASTNode declaration = visit(declaratorCtx);
+
+            if (declaration != null) {
+                declarations.add(declaration);
+            }
+        }
+
+        return new VariableDeclaration("const", declarations);
+    }
+
+    // =====================================================
+    // 5. Variable Declarators
+    // =====================================================
+
+    @Override
+    public ASTNode visitVariableDeclarator(
+            JSParser.VariableDeclaratorContext ctx
+    ) {
+
+        Identifier id = new Identifier(ctx.IDENTIFIER().getText());
+
+        ASTNode initializer = null;
+
+        if (ctx.expression() != null) {
+            initializer = visit(ctx.expression());
+        }
+
+        return new ast.VariableDeclarator(id, initializer);
+    }
+
+    @Override
+    public ASTNode visitConstDeclaratorNode(
+            JSParser.ConstDeclaratorNodeContext ctx
+    ) {
+
+        ASTNode id;
+
+        if (ctx.IDENTIFIER() != null) {
+            id = new Identifier(ctx.IDENTIFIER().getText());
+        } else {
+            id = visit(ctx.pattern());
+        }
+
+        ASTNode initializer = visit(ctx.expression());
+
+        return new ast.VariableDeclarator(id, initializer);
+    }
+
+    // =====================================================
+    // 6. Jump Statements
+    // =====================================================
+
+    @Override
+    public ASTNode visitJumpStmt(JSParser.JumpStmtContext ctx) {
+        return visit(ctx.jumpStatement());
+    }
+
+    @Override
+    public ASTNode visitReturnStatement(
+            JSParser.ReturnStatementContext ctx
+    ) {
+
+        ASTNode argument = null;
+
+        if (ctx.expressionSequence() != null) {
+            argument = visit(ctx.expressionSequence());
+        }
+
+        return new ReturnStatement(argument);
+    }
+
+    @Override
+    public ASTNode visitBreakStatement(
+            JSParser.BreakStatementContext ctx
+    ) {
+
+        Identifier label = null;
+
+        if (ctx.IDENTIFIER() != null) {
+            label = new Identifier(ctx.IDENTIFIER().getText());
+        }
+
+        return new BreakStatement(label);
+    }
+
+    @Override
+    public ASTNode visitContinueStatement(
+            JSParser.ContinueStatementContext ctx
+    ) {
+
+        Identifier label = null;
+
+        if (ctx.IDENTIFIER() != null) {
+            label = new Identifier(ctx.IDENTIFIER().getText());
+        }
+
+        return new ContinueStatement(label);
+    }
+
+    @Override
+    public ASTNode visitThrowStatement(
+            JSParser.ThrowStatementContext ctx
+    ) {
+
+        ASTNode argument = visit(ctx.expressionSequence());
+
+        return new ThrowStatement(argument);
+    }
+
+    // =====================================================
+    // 7. Labeled Statement
+    // =====================================================
+
+    @Override
+    public ASTNode visitLabeledStatement(
+            JSParser.LabeledStatementContext ctx
+    ) {
+        return visit(ctx.labelledStmt());
+    }
+
+    @Override
+    public ASTNode visitLabeledStatementNode(
+            JSParser.LabeledStatementNodeContext ctx
+    ) {
+
+        Identifier label = new Identifier(ctx.IDENTIFIER().getText());
+
+        ASTNode body = visit(ctx.statement());
+
+        return new LabeledStatement(label, body);
+    }
+
+    // ======================================================
+// Expressions - Helpers
+// ======================================================
+
+    private ASTNode visitNode(
+            org.antlr.v4.runtime.tree.ParseTree tree
+    ) {
+        return tree == null ? null : visit(tree);
+    }
+
+    private String operator(
+            org.antlr.v4.runtime.Token token
+    ) {
+        return token == null ? null : token.getText();
+    }
+
+    private ASTNode buildSequence(
+            List<JSParser.ExpressionContext> expressions
+    ) {
+        List<ASTNode> nodes = new ArrayList<>();
+
+        for (JSParser.ExpressionContext expression : expressions) {
+            nodes.add(visit(expression));
+        }
+
+        if (nodes.size() == 1) {
+            return nodes.get(0);
+        }
+
+        return new SequenceExpression(nodes);
+    }
+    private List<ASTNode> buildArguments(
+            JSParser.ArgumentsContext ctx
+    ) {
+        List<ASTNode> arguments = new ArrayList<>();
+
+        if (ctx == null) {
+            return arguments;
+        }
+
+        JSParser.ArgumentsListContext argumentsCtx =
+                (JSParser.ArgumentsListContext) ctx;
+
+        for (JSParser.ArgumentContext argument : argumentsCtx.argument()) {
+            arguments.add(visit(argument));
+        }
+
+        return arguments;
+    }
+
+
+// ======================================================
+// Expression Sequence
+// ======================================================
+
+    @Override
+    public ASTNode visitExpressionSequenceNode(
+            JSParser.ExpressionSequenceNodeContext ctx
+    ) {
+        List<ASTNode> expressions = new ArrayList<>();
+
+        for (JSParser.ExpressionContext expression : ctx.expression()) {
+            expressions.add(visit(expression));
+        }
+
+        if (expressions.size() == 1) {
+            return expressions.get(0);
+        }
+
+        return new SequenceExpression(expressions);
+    }
+
+
+// ======================================================
+// Expression wrappers
+// ======================================================
+
+    @Override
+    public ASTNode visitPrimaryExpression(
+            JSParser.PrimaryExpressionContext ctx
+    ) {
+        return visit(ctx.primary());
+    }
+
+    @Override
+    public ASTNode visitArrowExpression(
+            JSParser.ArrowExpressionContext ctx
+    ) {
+        return visit(ctx.arrowFunction());
+    }
+
+    @Override
+    public ASTNode visitFunctionExpressionAlternative(
+            JSParser.FunctionExpressionAlternativeContext ctx
+    ) {
+        return visit(ctx.functionExpression());
+    }
+
+    @Override
+    public ASTNode visitClassExpressionAlternative(
+            JSParser.ClassExpressionAlternativeContext ctx
+    ) {
+        return visit(ctx.classExpression());
+    }
+
+
+// ======================================================
+// Primary Expressions
+// ======================================================
+
+    @Override
+    public ASTNode visitIdentifierPrimary(
+            JSParser.IdentifierPrimaryContext ctx
+    ) {
+        return new Identifier(ctx.IDENTIFIER().getText());
+    }
+
+    @Override
+    public ASTNode visitThisPrimary(
+            JSParser.ThisPrimaryContext ctx
+    ) {
+        return new ThisExpression();
+    }
+
+    @Override
+    public ASTNode visitSuperPrimary(
+            JSParser.SuperPrimaryContext ctx
+    ) {
+        return new Super();
+    }
+
+    @Override
+    public ASTNode visitLiteralPrimary(
+            JSParser.LiteralPrimaryContext ctx
+    ) {
+        return visit(ctx.literal());
+    }
+
+    @Override
+    public ASTNode visitParenthesizedExpression(
+            JSParser.ParenthesizedExpressionContext ctx
+    ) {
+        return visit(ctx.expressionSequence());
+    }
+
+
+// ======================================================
+// Literal
+// ======================================================
+
+    @Override
+    public ASTNode visitLiteralValue(
+            JSParser.LiteralValueContext ctx
+    ) {
+        String raw = ctx.getText();
+
+        if (ctx.INTEGER() != null) {
+            return new Literal(raw, "Integer");
+        }
+
+        if (ctx.FLOAT() != null) {
+            return new Literal(raw, "Float");
+        }
+
+        if (ctx.HEX_NUMBER() != null) {
+            return new Literal(raw, "HexNumber");
+        }
+
+        if (ctx.OCTAL_NUMBER() != null) {
+            return new Literal(raw, "OctalNumber");
+        }
+
+        if (ctx.BINARY_NUMBER() != null) {
+            return new Literal(raw, "BinaryNumber");
+        }
+
+        if (ctx.BIGINT() != null) {
+            return new Literal(raw, "BigInt");
+        }
+
+        if (ctx.STRING() != null) {
+            return new Literal(raw, "String");
+        }
+
+        if (ctx.BOOLEAN() != null) {
+            return new Literal(raw, "Boolean");
+        }
+
+        if (ctx.NULL() != null) {
+            return new Literal(null, "Null");
+        }
+
+        if (ctx.REGEX() != null) {
+            return new Literal(raw, "RegExp");
+        }
+
+        if (ctx.templateLiteral() != null) {
+            return visit(ctx.templateLiteral());
+        }
+
+        throw new IllegalStateException(
+                "Unsupported literal: " + raw
+        );
+    }
+
+
+// ======================================================
+// Member Expressions
+// ======================================================
+
+    @Override
+    public ASTNode visitMemberAccess(
+            JSParser.MemberAccessContext ctx
+    ) {
+        ASTNode object = visit(ctx.expression());
+        ASTNode property = new Identifier(
+                ctx.propertyName().getText()
+        );
+
+        return new MemberExpression(
+                object,
+                property,
+                false,
+                false
+        );
+    }
+
+    @Override
+    public ASTNode visitIndexAccess(
+            JSParser.IndexAccessContext ctx
+    ) {
+        ASTNode object = visit(ctx.expression(0));
+        ASTNode property = visit(ctx.expression(1));
+
+        return new MemberExpression(
+                object,
+                property,
+                true,
+                false
+        );
+    }
+
+    @Override
+    public ASTNode visitOptionalMember(
+            JSParser.OptionalMemberContext ctx
+    ) {
+        ASTNode object = visit(ctx.expression());
+
+        ASTNode property = new Identifier(
+                ctx.propertyName().getText()
+        );
+
+        return new MemberExpression(
+                object,
+                property,
+                false,
+                true
+        );
+    }
+
+    @Override
+    public ASTNode visitOptionalIndex(
+            JSParser.OptionalIndexContext ctx
+    ) {
+        ASTNode object = visit(ctx.expression(0));
+        ASTNode property = visit(ctx.expression(1));
+
+        return new MemberExpression(
+                object,
+                property,
+                true,
+                true
+        );
+    }
+
+
+// ======================================================
+// Call Expressions
+// ======================================================
+
+    @Override
+    public ASTNode visitCallExpression(
+            JSParser.CallExpressionContext ctx
+    ) {
+        ASTNode callee = visit(ctx.expression());
+
+        List<ASTNode> arguments = buildArguments(ctx.arguments());
+
+        return new CallExpression(
+                callee,
+                arguments,
+                false
+        );
+    }
+
+    @Override
+    public ASTNode visitOptionalCall(
+            JSParser.OptionalCallContext ctx
+    ) {
+        ASTNode callee = visit(ctx.expression());
+
+        List<ASTNode> arguments = buildArguments(ctx.arguments());
+
+        return new CallExpression(
+                callee,
+                arguments,
+                true
+        );
+    }
+
+    @Override
+    public ASTNode visitArgumentsList(
+            JSParser.ArgumentsListContext ctx
+    ) {
+        List<ASTNode> arguments = new ArrayList<>();
+
+        for (JSParser.ArgumentContext argument : ctx.argument()) {
+            arguments.add(visit(argument));
+        }
+
+        return new SequenceExpression(arguments);
+    }
+
+    @Override
+    public ASTNode visitArgumentNode(
+            JSParser.ArgumentNodeContext ctx
+    ) {
+        ASTNode argument = visit(ctx.expression());
+
+        if (ctx.ELLIPSIS() != null) {
+            return new SpreadElement(argument);
+        }
+
+        return argument;
+    }
+
+
+// ======================================================
+// New Expression
+// ======================================================
+
+    @Override
+    public ASTNode visitNewExpression(
+            JSParser.NewExpressionContext ctx
+    ) {
+        ASTNode callee = visit(ctx.newTarget());
+
+        List<ASTNode> arguments = buildArguments(ctx.arguments());
+
+        return new NewExpression(callee, arguments);
+    }
+
+    @Override
+    public ASTNode visitNewTargetPath(
+            JSParser.NewTargetPathContext ctx
+    ) {
+        ASTNode current = visit(ctx.primary());
+
+        /*
+         * NewTargetPath supports repeated .property and [expression]
+         * segments. We will handle the complete mixed sequence after
+         * adding explicit labels to these grammar segments.
+         *
+         * This base case supports: new Foo()
+         */
+        if (ctx.propertyName().isEmpty() &&
+                ctx.expression().isEmpty()) {
+            return current;
+        }
+
+        throw new UnsupportedOperationException(
+                "Complex new target paths are not supported yet: "
+                        + ctx.getText()
+        );
+    }
+
+    @Override
+    public ASTNode visitNestedNewTarget(
+            JSParser.NestedNewTargetContext ctx
+    ) {
+        ASTNode callee = visit(ctx.newTarget());
+
+        List<ASTNode> arguments = buildArguments(ctx.arguments());
+
+        return new NewExpression(callee, arguments);
+    }
+
+
+// ======================================================
+// Binary Expressions
+// ======================================================
+
+    @Override
+    public ASTNode visitPowerExpression(
+            JSParser.PowerExpressionContext ctx
+    ) {
+        return new BinaryExpression(
+                "**",
+                visit(ctx.expression(0)),
+                visit(ctx.expression(1))
+        );
+    }
+
+    @Override
+    public ASTNode visitMultiplicativeExpression(
+            JSParser.MultiplicativeExpressionContext ctx
+    ) {
+        String op;
+
+        if (ctx.MULTIPLY() != null) {
+            op = "*";
+        } else if (ctx.DIVIDE() != null) {
+            op = "/";
+        } else {
+            op = "%";
+        }
+
+        return new BinaryExpression(
+                op,
+                visit(ctx.expression(0)),
+                visit(ctx.expression(1))
+        );
+    }
+
+    @Override
+    public ASTNode visitAdditiveExpression(
+            JSParser.AdditiveExpressionContext ctx
+    ) {
+        String op = ctx.PLUS() != null ? "+" : "-";
+
+        return new BinaryExpression(
+                op,
+                visit(ctx.expression(0)),
+                visit(ctx.expression(1))
+        );
+    }
+
+    @Override
+    public ASTNode visitShiftExpression(
+            JSParser.ShiftExpressionContext ctx
+    ) {
+        String op;
+
+        if (ctx.LSHIFT() != null) {
+            op = "<<";
+        } else if (ctx.RSHIFT() != null) {
+            op = ">>";
+        } else {
+            op = ">>>";
+        }
+
+        return new BinaryExpression(
+                op,
+                visit(ctx.expression(0)),
+                visit(ctx.expression(1))
+        );
+    }
+
+    @Override
+    public ASTNode visitRelationalExpression(
+            JSParser.RelationalExpressionContext ctx
+    ) {
+        String op;
+
+        if (ctx.LESS() != null) {
+            op = "<";
+        } else if (ctx.GREATER() != null) {
+            op = ">";
+        } else if (ctx.LESS_EQUAL() != null) {
+            op = "<=";
+        } else if (ctx.GREATER_EQUAL() != null) {
+            op = ">=";
+        } else if (ctx.INSTANCEOF() != null) {
+            op = "instanceof";
+        } else {
+            op = "in";
+        }
+
+        return new BinaryExpression(
+                op,
+                visit(ctx.expression(0)),
+                visit(ctx.expression(1))
+        );
+    }
+
+    @Override
+    public ASTNode visitEqualityExpression(
+            JSParser.EqualityExpressionContext ctx
+    ) {
+        String op;
+
+        if (ctx.EQUAL() != null) {
+            op = "==";
+        } else if (ctx.NOT_EQUAL() != null) {
+            op = "!=";
+        } else if (ctx.STRICT_EQUAL() != null) {
+            op = "===";
+        } else {
+            op = "!==";
+        }
+
+        return new BinaryExpression(
+                op,
+                visit(ctx.expression(0)),
+                visit(ctx.expression(1))
+        );
+    }
+
+    @Override
+    public ASTNode visitBitwiseAndExpression(
+            JSParser.BitwiseAndExpressionContext ctx
+    ) {
+        return new BinaryExpression(
+                "&",
+                visit(ctx.expression(0)),
+                visit(ctx.expression(1))
+        );
+    }
+
+    @Override
+    public ASTNode visitBitwiseXorExpression(
+            JSParser.BitwiseXorExpressionContext ctx
+    ) {
+        return new BinaryExpression(
+                "^",
+                visit(ctx.expression(0)),
+                visit(ctx.expression(1))
+        );
+    }
+
+    @Override
+    public ASTNode visitBitwiseOrExpression(
+            JSParser.BitwiseOrExpressionContext ctx
+    ) {
+        return new BinaryExpression(
+                "|",
+                visit(ctx.expression(0)),
+                visit(ctx.expression(1))
+        );
+    }
+
+
+// ======================================================
+// Logical Expressions
+// ======================================================
+
+    @Override
+    public ASTNode visitLogicalAndExpression(
+            JSParser.LogicalAndExpressionContext ctx
+    ) {
+        return new LogicalExpression(
+                "&&",
+                visit(ctx.expression(0)),
+                visit(ctx.expression(1))
+        );
+    }
+
+    @Override
+    public ASTNode visitLogicalOrExpression(
+            JSParser.LogicalOrExpressionContext ctx
+    ) {
+        return new LogicalExpression(
+                "||",
+                visit(ctx.expression(0)),
+                visit(ctx.expression(1))
+        );
+    }
+
+    @Override
+    public ASTNode visitNullishExpression(
+            JSParser.NullishExpressionContext ctx
+    ) {
+        return new LogicalExpression(
+                "??",
+                visit(ctx.expression(0)),
+                visit(ctx.expression(1))
+        );
+    }
+
+
+// ======================================================
+// Unary / Update Expressions
+// ======================================================
+
+    @Override
+    public ASTNode visitUnaryExpressionNode(
+            JSParser.UnaryExpressionNodeContext ctx
+    ) {
+        ASTNode argument = visit(ctx.expression());
+
+        if (ctx.INCREMENT() != null) {
+            return new UpdateExpression("++", argument, true);
+        }
+
+        if (ctx.DECREMENT() != null) {
+            return new UpdateExpression("--", argument, true);
+        }
+
+        if (ctx.AWAIT() != null) {
+            return new AwaitExpression(argument);
+        }
+
+        return new UnaryExpression(
+                ctx.getStart().getText(),
+                argument
+        );
+    }
+
+    @Override
+    public ASTNode visitUpdateExpression(
+            JSParser.UpdateExpressionContext ctx
+    ) {
+        String op = ctx.INCREMENT() != null ? "++" : "--";
+
+        return new UpdateExpression(
+                op,
+                visit(ctx.expression()),
+                false
+        );
+    }
+
+
+// ======================================================
+// Assignment / Conditional Expressions
+// ======================================================
+
+    @Override
+    public ASTNode visitAssignmentExpressionNode(
+            JSParser.AssignmentExpressionNodeContext ctx
+    ) {
+        JSParser.ExpressionContext leftCtx = ctx.expression(0);
+        JSParser.ExpressionContext rightCtx = ctx.expression(1);
+
+        String fullText = ctx.getText();
+        String leftText = leftCtx.getText();
+        String rightText = rightCtx.getText();
+
+        String operator = fullText.substring(
+                leftText.length(),
+                fullText.length() - rightText.length()
+        );
+
+        return new AssignmentExpression(
+                operator,
+                visit(leftCtx),
+                visit(rightCtx)
+        );
+    }
+
+    @Override
+    public ASTNode visitConditionalExpression(
+            JSParser.ConditionalExpressionContext ctx
+    ) {
+        return new ConditionalExpression(
+                visit(ctx.expression(0)),
+                visit(ctx.expression(1)),
+                visit(ctx.ternaryElse())
+        );
+    }
+
+    @Override
+    public ASTNode visitTernaryElseExpression(
+            JSParser.TernaryElseExpressionContext ctx
+    ) {
+        return visit(ctx.expression());
+    }
+
+
+// ======================================================
+// Yield Expression
+// ======================================================
+
+    @Override
+    public ASTNode visitYieldExpression(
+            JSParser.YieldExpressionContext ctx
+    ) {
+        ASTNode argument = null;
+
+        if (ctx.expression() != null) {
+            argument = visit(ctx.expression());
+        }
+
+        return new YieldExpression(
+                argument,
+                ctx.MULTIPLY() != null
+        );
+    }
 }
