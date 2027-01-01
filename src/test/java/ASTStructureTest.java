@@ -25,5 +25,7 @@ public class ASTStructureTest {
         ASTNode ast = visitor.visit(tree);
 
         ast.prettyPrint("");
+
     }
 }
+
