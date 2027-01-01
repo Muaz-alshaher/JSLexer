@@ -1,8 +1,10 @@
-
-import ast.*;
+import org.antlr.v4.runtime.ParserRuleContext;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+
+import ast.*;
 
 public class ASTBuilderVisitor extends JSParserBaseVisitor<ASTNode> {
 
@@ -1589,7 +1591,160 @@ public class ASTBuilderVisitor extends JSParserBaseVisitor<ASTNode> {
 
         return new VariableDeclaration(kind, declarations);
     }
+    @Override
+    public ASTNode visitSwitchStatement(JSParser.SwitchStatementContext ctx) {
+        return visit(ctx.switchStmt());
+    }
+    @Override
+    public ASTNode visitSwitchStatementNode(JSParser.SwitchStatementNodeContext ctx) {
 
+        ASTNode discriminant = visit(ctx.expressionSequence());
+
+        List<ParserRuleContext> clauses = new ArrayList<>();
+
+        // Add all case clauses.
+        clauses.addAll(ctx.caseClause());
+
+        // Add the default clause if it exists.
+        if (ctx.defaultClause() != null) {
+            clauses.add(ctx.defaultClause());
+        }
+
+        // Preserve the original source order.
+        clauses.sort(
+                Comparator.comparingInt(
+                        clause -> clause.getStart().getTokenIndex()
+                )
+        );
+
+        List<ASTNode> cases = new ArrayList<>();
+
+        for (ParserRuleContext clause : clauses) {
+            if (clause instanceof JSParser.SwitchCaseContext) {
+                cases.add(visit((JSParser.SwitchCaseContext) clause));
+            } else if (clause instanceof JSParser.DefaultSwitchCaseContext) {
+                cases.add(visit((JSParser.DefaultSwitchCaseContext) clause));
+            }
+        }
+
+        return new SwitchStatement(discriminant, cases);
+    }
+    @Override
+    public ASTNode visitSwitchCase(JSParser.SwitchCaseContext ctx) {
+
+        ASTNode test = visit(ctx.expressionSequence());
+
+        List<ASTNode> consequent = new ArrayList<>();
+
+        for (JSParser.StatementContext statementCtx : ctx.statement()) {
+            consequent.add(visit(statementCtx));
+        }
+
+        return new SwitchCase(test, consequent);
+    }
+    @Override
+    public ASTNode visitDefaultSwitchCase(
+            JSParser.DefaultSwitchCaseContext ctx
+    ) {
+
+        List<ASTNode> consequent = new ArrayList<>();
+
+        for (JSParser.StatementContext statementCtx : ctx.statement()) {
+            consequent.add(visit(statementCtx));
+        }
+
+        // null test represents the default clause.
+        return new SwitchCase(null, consequent);
+    }
+
+
+    @Override
+    public ASTNode visitTryStatement(
+            JSParser.TryStatementContext ctx
+    ) {
+        return visit(ctx.tryStmt());
+    }
+
+    @Override
+    public ASTNode visitTryStatementWithCatch(
+            JSParser.TryStatementWithCatchContext ctx
+    ) {
+
+        BlockStatement block = buildFunctionBody(
+                ctx.block()
+        );
+
+        CatchClause handler = (CatchClause) visit(
+                ctx.catchClause()
+        );
+
+        BlockStatement finalizer = null;
+
+        if (ctx.finallyClause() != null) {
+            finalizer = (BlockStatement) visit(
+                    ctx.finallyClause()
+            );
+        }
+
+        return new TryStatement(
+                block,
+                handler,
+                finalizer
+        );
+    }
+
+    @Override
+    public ASTNode visitTryStatementWithoutCatch(
+            JSParser.TryStatementWithoutCatchContext ctx
+    ) {
+
+        BlockStatement block = buildFunctionBody(
+                ctx.block()
+        );
+
+        BlockStatement finalizer = (BlockStatement) visit(
+                ctx.finallyClause()
+        );
+
+        return new TryStatement(
+                block,
+                null,
+                finalizer
+        );
+    }
+
+    @Override
+    public ASTNode visitCatchClauseNode(
+            JSParser.CatchClauseNodeContext ctx
+    ) {
+
+        Identifier param = null;
+
+        if (ctx.IDENTIFIER() != null) {
+            param = new Identifier(
+                    ctx.IDENTIFIER().getText()
+            );
+        }
+
+        BlockStatement body = buildFunctionBody(
+                ctx.block()
+        );
+
+        return new CatchClause(
+                param,
+                body
+        );
+    }
+
+    @Override
+    public ASTNode visitFinallyClauseNode(
+            JSParser.FinallyClauseNodeContext ctx
+    ) {
+
+        return buildFunctionBody(
+                ctx.block()
+        );
+    }
 
 
 }
