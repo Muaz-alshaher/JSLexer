@@ -25,15 +25,15 @@ public class VariableDeclarator extends ASTNode {
 
         sb.append(indent).append("VariableDeclarator\n");
 
-        sb.append(id.prettyPrint(indent + "  "));
+        sb.append(indent).append("  id:\n");
+        sb.append(id.prettyPrint(indent + "    "));
 
         if (initializer != null) {
-            sb.append(indent)
-                    .append("  Initializer\n");
-
+            sb.append(indent).append("  init:\n");
             sb.append(initializer.prettyPrint(indent + "    "));
         }
 
         return sb.toString();
     }
+
 }

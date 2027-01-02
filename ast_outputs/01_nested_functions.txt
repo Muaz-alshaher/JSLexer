@@ -1,0 +1,70 @@
+Program
+  body:
+    FunctionDeclaration
+      id:
+        Identifier: outerFunction
+      params:
+      body:
+        BlockStatement
+          body:
+            VariableDeclaration [let]
+              declarations:
+                VariableDeclarator
+                  id:
+                    Identifier: outerVariable
+                  init:
+                    Literal (String): "I'm outside!"
+            FunctionDeclaration
+              id:
+                Identifier: innerFunction
+              params:
+              body:
+                BlockStatement
+                  body:
+                    VariableDeclaration [let]
+                      declarations:
+                        VariableDeclarator
+                          id:
+                            Identifier: innerVariable
+                          init:
+                            Literal (String): "I'm inside!"
+                    ExpressionStatement
+                      expression:
+                        CallExpression [optional=false]
+                          callee:
+                            MemberExpression [computed=false, optional=false]
+                              object:
+                                Identifier: console
+                              property:
+                                Identifier: log
+                          arguments:
+                            Identifier: innerVariable
+                    ExpressionStatement
+                      expression:
+                        CallExpression [optional=false]
+                          callee:
+                            MemberExpression [computed=false, optional=false]
+                              object:
+                                Identifier: console
+                              property:
+                                Identifier: log
+                          arguments:
+                            Identifier: outerVariable
+            ExpressionStatement
+              expression:
+                CallExpression [optional=false]
+                  callee:
+                    MemberExpression [computed=false, optional=false]
+                      object:
+                        Identifier: console
+                      property:
+                        Identifier: log
+                  arguments:
+                    Identifier: outerVariable
+            ExpressionStatement
+              expression:
+                CallExpression [optional=false]
+                  callee:
+                    Identifier: innerFunction
+                  arguments:
+

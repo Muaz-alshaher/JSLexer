@@ -1,0 +1,229 @@
+Program
+  body:
+    VariableDeclaration [let]
+      declarations:
+        VariableDeclarator
+          id:
+            Identifier: a
+          init:
+            BinaryExpression [+]
+              left:
+                Literal (Integer): 1
+              right:
+                BinaryExpression [*]
+                  left:
+                    Literal (Integer): 2
+                  right:
+                    Literal (Integer): 3
+    VariableDeclaration [let]
+      declarations:
+        VariableDeclarator
+          id:
+            Identifier: p
+          init:
+            BinaryExpression [**]
+              left:
+                Literal (Integer): 2
+              right:
+                BinaryExpression [**]
+                  left:
+                    Literal (Integer): 3
+                  right:
+                    Literal (Integer): 2
+    VariableDeclaration [let]
+      declarations:
+        VariableDeclarator
+          id:
+            Identifier: size
+          init:
+            ConditionalExpression
+              test:
+                BinaryExpression [>]
+                  left:
+                    Identifier: n
+                  right:
+                    Literal (Integer): 10
+              consequent:
+                Literal (String): "big"
+              alternate:
+                ConditionalExpression
+                  test:
+                    BinaryExpression [>]
+                      left:
+                        Identifier: n
+                      right:
+                        Literal (Integer): 5
+                  consequent:
+                    Literal (String): "medium"
+                  alternate:
+                    Literal (String): "small"
+    IfStatement
+      test:
+        LogicalExpression [||]
+          left:
+            LogicalExpression [&&]
+              left:
+                BinaryExpression [>=]
+                  left:
+                    Identifier: a
+                  right:
+                    Literal (Integer): 1
+              right:
+                BinaryExpression [!==]
+                  left:
+                    Identifier: a
+                  right:
+                    Literal (Integer): 7
+          right:
+            UnaryExpression [!]
+              argument:
+                Identifier: done
+      consequent:
+        BlockStatement
+          body:
+            ExpressionStatement
+              expression:
+                AssignmentExpression [+=]
+                  left:
+                    Identifier: a
+                  right:
+                    Literal (Integer): 1
+      alternate:
+        BlockStatement
+          body:
+            ExpressionStatement
+              expression:
+                AssignmentExpression [=]
+                  left:
+                    Identifier: a
+                  right:
+                    BinaryExpression [-]
+                      left:
+                        Identifier: a
+                      right:
+                        Literal (Integer): 1
+    WhileStatement
+      test:
+        BinaryExpression [<]
+          left:
+            Identifier: count
+          right:
+            Literal (Integer): 3
+      body:
+        BlockStatement
+          body:
+            ExpressionStatement
+              expression:
+                UpdateExpression [++]
+                  prefix: false
+                  argument:
+                    Identifier: count
+    VariableDeclaration [let]
+      declarations:
+        VariableDeclarator
+          id:
+            Identifier: name
+          init:
+            CallExpression [optional=false]
+              callee:
+                MemberExpression [computed=false, optional=false]
+                  object:
+                    CallExpression [optional=false]
+                      callee:
+                        MemberExpression [computed=false, optional=false]
+                          object:
+                            MemberExpression [computed=false, optional=false]
+                              object:
+                                MemberExpression [computed=true, optional=false]
+                                  object:
+                                    Identifier: users
+                                  property:
+                                    Literal (Integer): 0
+                              property:
+                                Identifier: profile
+                          property:
+                            Identifier: getName
+                      arguments:
+                  property:
+                    Identifier: trim
+              arguments:
+    VariableDeclaration [let]
+      declarations:
+        VariableDeclarator
+          id:
+            Identifier: msg
+          init:
+            TemplateLiteral
+              quasis:
+                Total: 
+                 and 
+                
+              expressions:
+                CallExpression [optional=false]
+                  callee:
+                    MemberExpression [computed=false, optional=false]
+                      object:
+                        Identifier: items
+                      property:
+                        Identifier: reduce
+                  arguments:
+                    ArrowFunctionExpression
+                      params:
+                        Identifier: s
+                        Identifier: x
+                      body:
+                        BinaryExpression [+]
+                          left:
+                            Identifier: s
+                          right:
+                            MemberExpression [computed=false, optional=false]
+                              object:
+                                Identifier: x
+                              property:
+                                Identifier: price
+                    Literal (Integer): 0
+                MemberExpression [computed=false, optional=false]
+                  object:
+                    ObjectExpression
+                      properties:
+                        Property [init]
+                          key:
+                            Identifier: k
+                          value:
+                            Literal (Integer): 1
+                          computed: false
+                          method: false
+                          shorthand: false
+                  property:
+                    Identifier: k
+    VariableDeclaration [const]
+      declarations:
+        VariableDeclarator
+          id:
+            Identifier: common
+          init:
+            NewExpression
+              callee:
+                Identifier: Set
+              arguments:
+                ArrayExpression
+                  elements:
+                    Literal (Integer): 1
+                    Literal (Integer): 2
+                    Literal (Integer): 3
+    VariableDeclaration [const]
+      declarations:
+        VariableDeclarator
+          id:
+            Identifier: other
+          init:
+            NewExpression
+              callee:
+                Identifier: Set
+              arguments:
+                ArrayExpression
+                  elements:
+                    Literal (Integer): 2
+                    Literal (Integer): 3
+                    Literal (Integer): 4
+

@@ -1,0 +1,260 @@
+Program
+  body:
+    FunctionDeclaration [async]
+      id:
+        Identifier: load
+      params:
+        Identifier: url
+      body:
+        BlockStatement
+          body:
+            VariableDeclaration [const]
+              declarations:
+                VariableDeclarator
+                  id:
+                    Identifier: data
+                  init:
+                    AwaitExpression
+                      argument:
+                        CallExpression [optional=false]
+                          callee:
+                            Identifier: fetch
+                          arguments:
+                            Identifier: url
+            ReturnStatement
+              argument:
+                Identifier: data
+    VariableDeclaration [const]
+      declarations:
+        VariableDeclarator
+          id:
+            Identifier: run
+          init:
+            ArrowFunctionExpression [async]
+              params:
+              body:
+                AwaitExpression
+                  argument:
+                    CallExpression [optional=false]
+                      callee:
+                        Identifier: load
+                      arguments:
+                        Literal (String): "x"
+    ClassDeclaration
+      id:
+        Identifier: Counter
+      body:
+        ClassBody
+          PropertyDefinition
+            key:
+              Identifier: count
+            value:
+              Literal (Integer): 0
+            computed: false
+            static: false
+          MethodDefinition [method]
+            key:
+              Identifier: inc
+            value:
+              FunctionExpression
+                params:
+                body:
+                  BlockStatement
+                    body:
+                      ExpressionStatement
+                        expression:
+                          AssignmentExpression [+=]
+                            left:
+                              MemberExpression [computed=false, optional=false]
+                                object:
+                                  ThisExpression
+                                property:
+                                  Identifier: count
+                            right:
+                              Literal (Integer): 1
+            computed: false
+            static: false
+    TryStatement
+      block:
+        BlockStatement
+          body:
+            ThrowStatement
+              argument:
+                NewExpression
+                  callee:
+                    Identifier: Error
+                  arguments:
+                    Literal (String): "bad"
+      handler:
+        CatchClause
+          param:
+            Identifier: e
+          body:
+            BlockStatement
+              body:
+                ExpressionStatement
+                  expression:
+                    CallExpression [optional=false]
+                      callee:
+                        MemberExpression [computed=false, optional=false]
+                          object:
+                            Identifier: console
+                          property:
+                            Identifier: log
+                      arguments:
+                        UnaryExpression [-]
+                          argument:
+                            Identifier: e
+      finalizer:
+        BlockStatement
+          body:
+            ExpressionStatement
+              expression:
+                AssignmentExpression [=]
+                  left:
+                    Identifier: done
+                  right:
+                    Literal (Boolean): true
+    SwitchStatement
+      discriminant:
+        Identifier: mode
+      cases:
+        SwitchCase
+          test:
+            Literal (Integer): 1
+          consequent:
+            BreakStatement
+        SwitchCase [default]
+          consequent:
+            ExpressionStatement
+              expression:
+                AssignmentExpression [=]
+                  left:
+                    Identifier: mode
+                  right:
+                    Literal (Integer): 2
+    ForOfStatement
+      left:
+        VariableDeclaration [const]
+          declarations:
+            VariableDeclarator
+              id:
+                Identifier: item
+      right:
+        Identifier: items
+      body:
+        BlockStatement
+          body:
+            IfStatement
+              test:
+                UnaryExpression [!]
+                  argument:
+                    Identifier: item
+              consequent:
+                ContinueStatement
+    DoWhileStatement
+      body:
+        BlockStatement
+          body:
+            ExpressionStatement
+              expression:
+                UpdateExpression [--]
+                  prefix: false
+                  argument:
+                    Identifier: i
+      test:
+        BinaryExpression [>]
+          left:
+            Identifier: i
+          right:
+            Literal (Integer): 0
+    VariableDeclaration [let]
+      declarations:
+        VariableDeclarator
+          id:
+            Identifier: list
+          init:
+            ArrayExpression
+              elements:
+                Literal (Integer): 1
+                Literal (Integer): 2
+    VariableDeclaration [let]
+      declarations:
+        VariableDeclarator
+          id:
+            Identifier: obj
+          init:
+            ObjectExpression
+              properties:
+                Property [init]
+                  key:
+                    Identifier: a
+                  value:
+                    Literal (Integer): 1
+                  computed: false
+                  method: false
+                  shorthand: false
+                Property [init]
+                  key:
+                    Identifier: list
+                  value:
+                    Identifier: list
+                  computed: false
+                  method: false
+                  shorthand: true
+    VariableDeclaration [let]
+      declarations:
+        VariableDeclarator
+          id:
+            Identifier: text
+          init:
+            TemplateLiteral
+              quasis:
+                hi 
+                
+              expressions:
+                MemberExpression [computed=false, optional=false]
+                  object:
+                    Identifier: obj
+                  property:
+                    Identifier: a
+    VariableDeclaration [let]
+      declarations:
+        VariableDeclarator
+          id:
+            ArrayPattern
+              Identifier: x
+              RestElement
+                Identifier: rest
+          init:
+            Identifier: list
+    VariableDeclaration [let]
+      declarations:
+        VariableDeclarator
+          id:
+            ObjectPattern
+              Property [init]
+                key:
+                  Identifier: a
+                value:
+                  AssignmentPattern
+                    left:
+                      Identifier: a
+                    right:
+                      Literal (Integer): 5
+                computed: false
+                method: false
+                shorthand: true
+          init:
+            Identifier: obj
+    ExpressionStatement
+      expression:
+        TaggedTemplateExpression
+          tag:
+            Identifier: tag
+          quasi:
+            TemplateLiteral
+              quasis:
+                hello
+              expressions:
+

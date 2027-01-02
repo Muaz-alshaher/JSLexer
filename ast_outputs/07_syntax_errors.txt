@@ -1,0 +1,2 @@
+Syntax error at 1:9 - unexpected ';', expected an expression or a statement
+Syntax error at 3:11 - unexpected '{' - the statement/expression here is not valid (expected ',' or ')')

@@ -16,6 +16,7 @@ public class ExpressionStatement extends ASTNode {
     @Override
     public String prettyPrint(String indent) {
         return indent + "ExpressionStatement\n"
-                + expression.prettyPrint(indent + "  ");
+                + indent + "  expression:\n"
+                + expression.prettyPrint(indent + "    ");
     }
 }

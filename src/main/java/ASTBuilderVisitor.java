@@ -1745,6 +1745,151 @@ public class ASTBuilderVisitor extends JSParserBaseVisitor<ASTNode> {
                 ctx.block()
         );
     }
+    @Override
+    public ASTNode visitArrayLiteralNode(JSParser.ArrayLiteralNodeContext ctx) {
+        List<ASTNode> elements = new ArrayList<>();
+        boolean expectElement = true;
 
+        for (org.antlr.v4.runtime.tree.ParseTree child : ctx.children) {
+            if (child instanceof JSParser.ArgumentContext) {
+                elements.add(visit(child));
+                expectElement = false;
+            } else if (child.getText().equals(",")) {
+                if (expectElement) elements.add(null); // خانة فاضية: [1,,2]
+                expectElement = true;
+            }
+        }
 
+        return new ArrayExpression(elements);
+    }
+    @Override
+    public ASTNode visitObjectLiteralNode(JSParser.ObjectLiteralNodeContext ctx) {
+        List<ASTNode> properties = new ArrayList<>();
+        for (JSParser.PropertyContext property : ctx.property()) {
+            properties.add(visit(property));
+        }
+        return new ObjectExpression(properties);
+    }
+
+    // { a: 1 }
+    @Override
+    public ASTNode visitKeyValueProperty(JSParser.KeyValuePropertyContext ctx) {
+        boolean computed = ctx.propertyKey() instanceof JSParser.ComputedPropertyKeyContext;
+        return new Property(visit(ctx.propertyKey()), visit(ctx.expression()),
+                "init", computed, false, false);
+    }
+
+    // { f() {} }
+    @Override
+    public ASTNode visitMethodProperty(JSParser.MethodPropertyContext ctx) {
+        boolean computed = ctx.propertyKey() instanceof JSParser.ComputedPropertyKeyContext;
+        ASTNode function = buildClassFunction(ctx.parameters(), ctx.block(),
+                ctx.ASYNC() != null, ctx.MULTIPLY() != null);
+        return new Property(visit(ctx.propertyKey()), function,
+                "init", computed, true, false);
+    }
+
+    // { get x() {} }
+    @Override
+    public ASTNode visitGetterSetterProperty(JSParser.GetterSetterPropertyContext ctx) {
+        boolean computed = ctx.propertyKey() instanceof JSParser.ComputedPropertyKeyContext;
+        ASTNode function = buildClassFunction(ctx.parameters(), ctx.block(), false, false);
+        return new Property(visit(ctx.propertyKey()), function,
+                ctx.accessor().getText(), computed, false, false);
+    }
+
+    // { b }
+    @Override
+    public ASTNode visitShorthandProperty(JSParser.ShorthandPropertyContext ctx) {
+        Identifier id = new Identifier(ctx.IDENTIFIER().getText());
+        ASTNode value = ctx.expression() == null ? id
+                : new AssignmentPattern(id, visit(ctx.expression()));
+        return new Property(id, value, "init", false, false, true);
+    }
+
+    // { ...x }
+    @Override
+    public ASTNode visitSpreadProperty(JSParser.SpreadPropertyContext ctx) {
+        return new SpreadElement(visit(ctx.expression()));
+    }
+    // `hello`
+    @Override
+    public ASTNode visitTemplateLiteralSimple(JSParser.TemplateLiteralSimpleContext ctx) {
+        List<String> quasis = new ArrayList<>();
+        quasis.add(cleanTemplatePart(ctx.TEMPLATE_LITERAL().getText()));
+        return new TemplateLiteral(quasis, new ArrayList<>());
+    }
+
+    // `hi ${a} and ${b}`
+    @Override
+    public ASTNode visitTemplateLiteralWithExpressions(
+            JSParser.TemplateLiteralWithExpressionsContext ctx) {
+        List<String> quasis = new ArrayList<>();
+        List<ASTNode> expressions = new ArrayList<>();
+
+        quasis.add(cleanTemplatePart(ctx.TEMPLATE_HEAD().getText()));
+        for (org.antlr.v4.runtime.tree.TerminalNode middle : ctx.TEMPLATE_MIDDLE()) {
+            quasis.add(cleanTemplatePart(middle.getText()));
+        }
+        quasis.add(cleanTemplatePart(ctx.TEMPLATE_TAIL().getText()));
+
+        for (JSParser.ExpressionSequenceContext expression : ctx.expressionSequence()) {
+            expressions.add(visit(expression));
+        }
+        return new TemplateLiteral(quasis, expressions);
+    }
+
+    // بتشيل الرموز ` و ${ و } من أطراف النص
+    private String cleanTemplatePart(String text) {
+        if (text.startsWith("`") || text.startsWith("}")) text = text.substring(1);
+        if (text.endsWith("${")) return text.substring(0, text.length() - 2);
+        if (text.endsWith("`")) return text.substring(0, text.length() - 1);
+        return text;
+    }
+    // let [x, y] = arr;   أو   let {a, b} = obj;
+    @Override
+    public ASTNode visitDestructuringDeclarator(JSParser.DestructuringDeclaratorContext ctx) {
+        return new ast.VariableDeclarator(visit(ctx.pattern()), visit(ctx.expression()));
+    }
+
+    @Override
+    public ASTNode visitArrayPattern(JSParser.ArrayPatternContext ctx) {
+        return toPattern(visit(ctx.arrayLiteral()));
+    }
+
+    @Override
+    public ASTNode visitObjectPattern(JSParser.ObjectPatternContext ctx) {
+        return toPattern(visit(ctx.objectLiteral()));
+    }
+
+    // بيحول شكل المصفوفة أو الـ object لشكل pattern
+    private ASTNode toPattern(ASTNode node) {
+        if (node instanceof ArrayExpression array) {
+            List<ASTNode> elements = new ArrayList<>();
+            for (ASTNode element : array.getElements()) elements.add(toPattern(element));
+            return new ArrayPattern(elements);
+        }
+        if (node instanceof ObjectExpression object) {
+            List<ASTNode> properties = new ArrayList<>();
+            for (ASTNode p : object.getProperties()) properties.add(toPattern(p));
+            return new ObjectPattern(properties);
+        }
+        if (node instanceof Property p) {
+            return new Property(p.getKey(), toPattern(p.getValue()), "init",
+                    p.isComputed(), false, p.isShorthand());
+        }
+        if (node instanceof SpreadElement spread) {
+            return new RestElement(toPattern(spread.getArgument()));
+        }
+        if (node instanceof AssignmentExpression a) {
+            return new AssignmentPattern(toPattern(a.getLeft()), a.getRight());
+        }
+        return node;
+    }
+
+    // tag`hi`
+    @Override
+    public ASTNode visitTaggedTemplateExpression(JSParser.TaggedTemplateExpressionContext ctx) {
+        return new TaggedTemplateExpression(visit(ctx.expression()), visit(ctx.templateLiteral()));
+    }
 }

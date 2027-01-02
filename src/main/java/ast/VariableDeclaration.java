@@ -26,12 +26,13 @@ public class VariableDeclaration extends ASTNode {
         StringBuilder sb = new StringBuilder();
 
         sb.append(indent)
-                .append("VariableDeclaration: ")
+                .append("VariableDeclaration [")
                 .append(kind)
-                .append("\n");
+                .append("]\n");
+        sb.append(indent).append("  declarations:\n");
 
         for (ASTNode declaration : declarations) {
-            sb.append(declaration.prettyPrint(indent + "  "));
+            sb.append(declaration.prettyPrint(indent + "    "));
         }
 
         return sb.toString();

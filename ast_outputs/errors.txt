@@ -1,0 +1,10 @@
+Syntax error at 2:9 - malformed token '"abc\n' (unterminated string)
+Syntax error at 4:9 - malformed token '0x' (invalid number)
+Syntax error at 5:9 - malformed token '123abc' (invalid number)
+Syntax error at 6:9 - malformed token '1__0' (invalid number)
+Syntax error at 7:9 - malformed token '1_' (invalid number)
+Syntax error at 8:9 - malformed token '0b12' (invalid number)
+Syntax error at 10:9 - malformed token '1.5n' (invalid number)
+Syntax error at 13:9 - unexpected '#priv', expected an expression or a statement
+Syntax error at 16:9 - malformed token '@' (error char)
+Syntax error at 17:9 - malformed token '"abc\\n' (unterminated string)

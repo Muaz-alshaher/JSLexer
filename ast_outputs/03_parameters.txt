@@ -1,0 +1,269 @@
+Program
+  body:
+    FunctionDeclaration
+      id:
+        Identifier: greeting
+      params:
+        AssignmentPattern
+          left:
+            Identifier: message
+          right:
+            Literal (String): "Howdy"
+        AssignmentPattern
+          left:
+            Identifier: recipient
+          right:
+            Literal (String): "Earthling"
+      body:
+        BlockStatement
+          body:
+            ExpressionStatement
+              expression:
+                CallExpression [optional=false]
+                  callee:
+                    MemberExpression [computed=false, optional=false]
+                      object:
+                        Identifier: console
+                      property:
+                        Identifier: log
+                  arguments:
+                    Identifier: message
+                    Identifier: recipient
+    FunctionDeclaration
+      id:
+        Identifier: echo
+      params:
+        RestElement
+          Identifier: words
+      body:
+        BlockStatement
+          body:
+            ExpressionStatement
+              expression:
+                CallExpression [optional=false]
+                  callee:
+                    MemberExpression [computed=false, optional=false]
+                      object:
+                        Identifier: words
+                      property:
+                        Identifier: forEach
+                  arguments:
+                    ArrowFunctionExpression
+                      params:
+                        Identifier: w
+                      body:
+                        CallExpression [optional=false]
+                          callee:
+                            MemberExpression [computed=false, optional=false]
+                              object:
+                                Identifier: console
+                              property:
+                                Identifier: log
+                          arguments:
+                            Identifier: w
+    FunctionDeclaration
+      id:
+        Identifier: sum
+      params:
+        Identifier: a
+        Identifier: b
+        Identifier: c
+        Identifier: d
+      body:
+        BlockStatement
+          body:
+            ExpressionStatement
+              expression:
+                CallExpression [optional=false]
+                  callee:
+                    MemberExpression [computed=false, optional=false]
+                      object:
+                        Identifier: console
+                      property:
+                        Identifier: log
+                  arguments:
+                    Literal (String): "The answer is"
+                    BinaryExpression [+]
+                      left:
+                        BinaryExpression [+]
+                          left:
+                            BinaryExpression [+]
+                              left:
+                                Identifier: a
+                              right:
+                                Identifier: b
+                          right:
+                            Identifier: c
+                      right:
+                        Identifier: d
+    VariableDeclaration [let]
+      declarations:
+        VariableDeclarator
+          id:
+            Identifier: numbers
+          init:
+            ArrayExpression
+              elements:
+                Literal (Integer): 1
+                Literal (Integer): 2
+                Literal (Integer): 3
+                Literal (Integer): 4
+    ExpressionStatement
+      expression:
+        CallExpression [optional=false]
+          callee:
+            Identifier: sum
+          arguments:
+            SpreadElement
+              argument:
+                Identifier: numbers
+    VariableDeclaration [let]
+      declarations:
+        VariableDeclarator
+          id:
+            Identifier: iceCream
+          init:
+            ArrayExpression
+              elements:
+                Literal (String): "vanilla"
+                Literal (String): "mint"
+    VariableDeclaration [let]
+      declarations:
+        VariableDeclarator
+          id:
+            Identifier: moreIceCream
+          init:
+            ArrayExpression
+              elements:
+                SpreadElement
+                  argument:
+                    Identifier: iceCream
+                Literal (String): "peach"
+    VariableDeclaration [let]
+      declarations:
+        VariableDeclarator
+          id:
+            Identifier: obj1
+          init:
+            ObjectExpression
+              properties:
+                Property [init]
+                  key:
+                    Identifier: a
+                  value:
+                    Literal (Integer): 1
+                  computed: false
+                  method: false
+                  shorthand: false
+                Property [init]
+                  key:
+                    Identifier: b
+                  value:
+                    Literal (Integer): 2
+                  computed: false
+                  method: false
+                  shorthand: false
+    VariableDeclaration [let]
+      declarations:
+        VariableDeclarator
+          id:
+            Identifier: obj2
+          init:
+            ObjectExpression
+              properties:
+                SpreadElement
+                  argument:
+                    Identifier: obj1
+                Property [init]
+                  key:
+                    Identifier: c
+                  value:
+                    Literal (Integer): 3
+                  computed: false
+                  method: false
+                  shorthand: false
+    FunctionDeclaration
+      id:
+        Identifier: foo
+      params:
+        AssignmentPattern
+          left:
+            Identifier: a
+          right:
+            Literal (Integer): 3
+        AssignmentPattern
+          left:
+            Identifier: b
+          right:
+            Literal (Integer): 2
+        AssignmentPattern
+          left:
+            Identifier: c
+          right:
+            Literal (Integer): 1
+      body:
+        BlockStatement
+          body:
+            ExpressionStatement
+              expression:
+                AssignmentExpression [=]
+                  left:
+                    Identifier: output
+                  right:
+                    TemplateLiteral
+                      quasis:
+                        
+                         
+                         
+                        
+                      expressions:
+                        Identifier: a
+                        Identifier: b
+                        Identifier: c
+            ExpressionStatement
+              expression:
+                CallExpression [optional=false]
+                  callee:
+                    MemberExpression [computed=false, optional=false]
+                      object:
+                        Identifier: console
+                      property:
+                        Identifier: log
+                  arguments:
+                    Identifier: output
+    FunctionDeclaration
+      id:
+        Identifier: bar
+      params:
+        Identifier: a
+        Identifier: b
+        RestElement
+          Identifier: c
+      body:
+        BlockStatement
+          body:
+            ExpressionStatement
+              expression:
+                CallExpression [optional=false]
+                  callee:
+                    Identifier: foo
+                  arguments:
+                    SpreadElement
+                      argument:
+                        Identifier: c
+    ExpressionStatement
+      expression:
+        CallExpression [optional=false]
+          callee:
+            Identifier: bar
+          arguments:
+            SpreadElement
+              argument:
+                ArrayExpression
+                  elements:
+                    Literal (Integer): 1
+                    Literal (Integer): 2
+                    Literal (Integer): 3
+                    Literal (Integer): 4
+                    Literal (Integer): 5
+

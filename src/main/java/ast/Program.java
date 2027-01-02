@@ -20,9 +20,10 @@ public class Program extends ASTNode {
         StringBuilder sb = new StringBuilder();
 
         sb.append(indent).append("Program\n");
+        sb.append(indent).append("  body:\n");
 
         for (ASTNode statement : statements) {
-            sb.append(statement.prettyPrint(indent + "  "));
+            sb.append(statement.prettyPrint(indent + "    "));
         }
 
         return sb.toString();

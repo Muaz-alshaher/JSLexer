@@ -48,9 +48,6 @@ public class CallExpression extends ASTNode {
                 .append(optional)
                 .append("]\n");
 
-        sb.append(callee.prettyPrint(indent + "  "));
-
-        sb.append(indent).append("CallExpression\n");
 
         sb.append(indent).append("  callee:\n");
         sb.append(callee.prettyPrint(indent + "    "));
